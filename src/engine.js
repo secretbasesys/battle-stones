@@ -1039,7 +1039,7 @@ window.BS = window.BS || {};
       r.score = Math.round(score);
       if (score > bs) { bs = score; best = r; }
     });
-    return best;
+    return best && bs > 0 ? best : null;
   };
 
   /* ---------------- end conditions ---------------- */

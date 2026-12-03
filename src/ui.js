@@ -192,6 +192,13 @@ window.BS = window.BS || {};
         '<div class="mn-meta"><span>적 <b>' + en + '</b>명</span><span>보상 <b>' + f.gold + '</b>◆</span><span class="mn-state">' + (done ? '돌파 완료' : locked ? '잠김' : cur ? '출전 가능' : '재출전') + '</span></div>' +
         '<div class="mn-brief">' + f.brief + '</div></div></button>';
     });
+    var last = App.save.last && App.save.last.mvp ? App.save.last : null;
+    if (last) {
+      html = '<div class="lastrep' + (last.win ? '' : ' lose') + '">' +
+        '<span class="lr-k">직전 전투 ' + (last.win ? '승리' : '패배') + ' · ' + last.name + '</span>' +
+        '<div class="lr-body"><b>MVP ' + last.mvp + '</b><span>' + last.ko + ' · 격파 ' + last.kills + ' · 패주 기여 ' + last.routed + ' · 피해 ' + fmt(last.dmg) + '</span></div>' +
+        '</div>' + html;
+    }
     $('#mapPath').innerHTML = html;
     renderMapSide();
     renderArmySum();
@@ -841,6 +848,13 @@ window.BS = window.BS || {};
           }
           i++;
         });
+      }
+      if (r.mvp && r.mvp.score > 0) {
+        App.save.last = {
+          field: App.battleInfo.field.id, name: App.battleInfo.field.name, win: win,
+          mvp: r.mvp.name, ko: r.mvp.ko, kills: r.mvp.kills, routed: r.mvp.routed, dmg: r.mvp.dmg,
+          t: r.time
+        };
       }
       storeSave();
     }

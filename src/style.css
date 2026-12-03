@@ -129,6 +129,15 @@ button { font-family: inherit; cursor: pointer; }
     linear-gradient(90deg, transparent 49.6%, rgba(36, 31, 24, .07) 49.6%, rgba(36, 31, 24, .07) 50.4%, transparent 50.4%),
     repeating-linear-gradient(0deg, #f0e5cc 0 42px, #ece0c5 42px 84px);
 }
+.lastrep {
+  border: 2px solid var(--gold); background: linear-gradient(#fbf3dd, #f4e8cb);
+  border-radius: 4px; padding: 7px 9px; margin: 0 0 10px; box-shadow: 0 2px 0 #8a6a1f;
+}
+.lastrep.lose { border-color: var(--seal); background: linear-gradient(#f8e8e0, #f2ddd3); box-shadow: 0 2px 0 var(--seal-d); }
+.lr-k { font-size: 8.5px; font-weight: 900; letter-spacing: .1em; color: var(--ink3); text-transform: uppercase; }
+.lr-body { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
+.lr-body b { font-size: 13px; font-weight: 900; letter-spacing: -.02em; }
+.lr-body span { font-size: 10px; color: var(--ink2); }
 .map-node {
   position: relative; display: flex; gap: 10px; align-items: flex-start;
   padding: 10px; margin: 0 0 10px; border: 2px solid var(--ink);
