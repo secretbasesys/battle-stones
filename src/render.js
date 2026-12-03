@@ -13,7 +13,7 @@ window.BS = window.BS || {};
     { ring: '#bb3a25', ringDark: '#84261a', stone: '#ffefe6', stone2: '#f4d3c3', stone3: '#dcae9a', flag: '#c94a2f', flagDark: '#8c2c1b', text: '#fff4ea' }
   ];
 
-  var CLS_COLOR = { inf: '#c9d3e0', spear: '#c69b62', arch: '#79c98a', cav: '#b892e8', guard: '#f0c34a' };
+  var CLS_COLOR = { inf: '#c9d3e0', spear: '#c69b62', arch: '#79c98a', cav: '#b892e8', guard: '#f0c34a', heavy: '#8fa3bd', berserk: '#ef6a45' };
 
   function px(g, x, y, w, h, c) { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); }
 
@@ -79,6 +79,31 @@ window.BS = window.BS || {};
       px(g, cx - r * 0.5, cy - r * 0.86, r * 1.0, Math.max(1, d * 0.1), '#e7bd55');
       px(g, cx - r * 0.5, cy - r * 1.0, r * 0.18, d * 0.18, '#f3d67a');
       px(g, cx + r * 0.32, cy - r * 1.0, r * 0.18, d * 0.18, '#f3d67a');
+    } else if (cls === 'heavy') {
+      // tall great-helm with a flat crest, thick shoulder plates and a steel rim
+      px(g, cx - r * 0.72, cy - r * 1.0, r * 1.44, Math.max(1, d * 0.18), '#74839a');
+      px(g, cx - r * 0.72, cy - r * 1.0, r * 1.44, Math.max(1, d * 0.06), '#b6c2d4');
+      px(g, cx - Math.max(1, d * 0.06), cy - r * 1.32, Math.max(1, d * 0.12), d * 0.3, '#e2e8f0');
+      px(g, cx - r * 0.98, cy - r * 0.12, r * 0.4, Math.max(1, d * 0.16), '#63718a');
+      px(g, cx + r * 0.58, cy - r * 0.12, r * 0.4, Math.max(1, d * 0.16), '#63718a');
+      g.beginPath(); g.arc(cx, cy, r - Math.max(0.5, d * 0.02), 0, TAU);
+      g.lineWidth = Math.max(1, d * 0.05); g.strokeStyle = '#5b6879'; g.stroke();
+    } else if (cls === 'berserk') {
+      // bare head, red war band and spiked hair, raised axe
+      g.fillStyle = '#b8402c';
+      for (var hr = 0; hr < 3; hr++) {
+        var hx0 = cx - r * 0.5 + hr * r * 0.5;
+        g.beginPath();
+        g.moveTo(hx0 - r * 0.14, cy - r * 0.75);
+        g.lineTo(hx0, cy - r * 1.16);
+        g.lineTo(hx0 + r * 0.14, cy - r * 0.75);
+        g.closePath(); g.fill();
+      }
+      px(g, cx - r * 0.52, cy - r * 0.8, r * 1.04, Math.max(1, d * 0.1), '#8a3b2a');
+      px(g, cx - r * 0.22, cy - r * 0.7, r * 0.16, Math.max(1, d * 0.14), '#f0e2cf');
+      px(g, cx + r * 0.06, cy - r * 0.7, r * 0.16, Math.max(1, d * 0.14), '#f0e2cf');
+      px(g, cx + r * 0.62, cy - r * 1.2, Math.max(1, d * 0.06), d * 0.46, '#c9c3ad');
+      px(g, cx + r * 0.5, cy - r * 1.32, Math.max(1, d * 0.26), Math.max(1, d * 0.15), '#e3ddc8');
     }
     // class emblem bottom right
     var cc = CLS_COLOR[cls] || '#ddd';
@@ -88,6 +113,8 @@ window.BS = window.BS || {};
     else if (cls === 'arch') { g.strokeStyle = cc; g.lineWidth = Math.max(1, bw * 0.7); g.beginPath(); g.arc(bx + bw * 0.4, by, bw * 1.3, -1.1, 1.1); g.stroke(); }
     else if (cls === 'cav') { px(g, bx - bw * 0.6, by - bw * 1.2, bw * 1.6, bw * 1.2, cc); px(g, bx + bw * 0.2, by - bw * 2.2, bw * 0.8, bw * 1.4, cc); }
     else if (cls === 'guard') { px(g, bx - bw, by - bw * 0.6, bw * 2.2, bw * 0.8, cc); px(g, bx - bw * 0.4, by - bw * 1.6, bw * 1.0, bw * 1.0, cc); }
+    else if (cls === 'heavy') { px(g, bx - bw * 1.1, by - bw * 1.7, bw * 2.0, bw * 2.4, cc); px(g, bx - bw * 0.75, by - bw * 1.1, bw * 0.5, bw * 1.4, '#5a6678'); }
+    else if (cls === 'berserk') { px(g, bx - bw * 0.2, by - bw * 2.0, bw * 0.7, bw * 2.6, '#8b6a3f'); px(g, bx - bw * 0.9, by - bw * 2.1, bw * 1.5, bw * 0.9, cc); }
     spriteCache.set(key, c);
     return c;
   }
@@ -457,6 +484,12 @@ window.BS = window.BS || {};
     this._d = eng.D;
     g.save();
     if (eng.shake > 0.1) g.translate((Math.random() - 0.5) * eng.shake, (Math.random() - 0.5) * eng.shake);
+    var cam = this.camFor(eng);
+    if (cam) {
+      g.translate(cam.cx, cam.cy);
+      g.scale(cam.z, cam.z);
+      g.translate(-cam.tx, -cam.ty);
+    }
     // ground
     g.drawImage(this.ground, 0, 0, W, H);
     this.drawWaterShimmer(g, eng.field);
@@ -539,6 +572,10 @@ window.BS = window.BS || {};
     }
     // selection
     if (ui.selected && !ui.selected.dead) this.drawSelection(g, ui.selected, eng);
+    // archer range / line-of-arc preview
+    this.drawArcherAim(g, eng, ui);
+    // deploy facing indicator
+    if (eng.deploy && ui.selected && !ui.selected.dead) this.drawFacingIndicator(g, ui.selected);
     // mist
     if (eng.field.mist) this.drawMist(g, eng.field.mist);
     g.restore();
@@ -546,6 +583,62 @@ window.BS = window.BS || {};
     var vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.45, W / 2, H / 2, Math.max(W, H) * 0.78);
     vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(24,20,10,.22)');
     g.fillStyle = vg; g.fillRect(0, 0, W, H);
+    this.drawFocusBanner(g, eng);
+  };
+
+  /* ---------------- highlight camera ---------------- */
+  BS.Renderer.prototype.camFor = function (eng) {
+    var f = eng.focus;
+    if (!f) return null;
+    var k = Math.min(1, f.t / f.dur);
+    var e = Math.sin(Math.PI * k);
+    if (e < 0.02) return null;
+    var z = 1 + (f.zoom - 1) * e;
+    var zz = Math.max(1.001, z);
+    var halfW = this.W / (2 * zz), halfH = this.H / (2 * zz);
+    var tx = this.W / 2 + (f.x - this.W / 2) * 0.6 * e;
+    var ty = this.H / 2 + (f.y - this.H / 2) * 0.6 * e;
+    tx = Math.max(halfW, Math.min(this.W - halfW, tx));
+    ty = Math.max(halfH, Math.min(this.H - halfH, ty));
+    return { tx: tx, ty: ty, z: zz, cx: this.W / 2, cy: this.H / 2, e: e };
+  };
+
+  BS.Renderer.prototype.drawFocusBanner = function (g, eng) {
+    var f = eng.focus;
+    if (!f || !f.text) return;
+    var k = Math.min(1, f.t / f.dur);
+    var slide = Math.min(1, k * 7) * (k > 0.82 ? Math.max(0, (1 - k) / 0.18) : 1);
+    if (slide <= 0.02) return;
+    var w = Math.min(this.W - 24, 340);
+    var fsz = Math.round(clamp(this.W * 0.028, 10.5, 13));
+    g.save();
+    g.font = '900 ' + fsz + 'px ui-sans-serif, system-ui, "Malgun Gothic", sans-serif';
+    var lines = [f.text];
+    if (g.measureText(f.text).width > w - 20) {
+      var sp = f.text.indexOf(' · ');
+      if (sp > 4 && sp < f.text.length - 6) lines = [f.text.slice(0, sp), f.text.slice(sp + 3)];
+    }
+    var hh = 16 + lines.length * (fsz + 2);
+    var x = (this.W - w) / 2, y = 46 + (1 - slide) * -28;
+    var col = f.kind === 'bad' ? '#ff9d86' : f.kind === 'good' ? '#ffe7a3' : '#f4e7c6';
+    g.globalAlpha = slide;
+    g.fillStyle = 'rgba(16,18,12,.84)';
+    var r = 6;
+    g.beginPath();
+    g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r);
+    g.lineTo(x + w, y + hh - r); g.quadraticCurveTo(x + w, y + hh, x + w - r, y + hh);
+    g.lineTo(x + r, y + hh); g.quadraticCurveTo(x, y + hh, x, y + hh - r);
+    g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.fill();
+    g.strokeStyle = f.kind === 'bad' ? 'rgba(255,140,110,.7)' : 'rgba(255,226,140,.65)';
+    g.lineWidth = 1.5; g.stroke();
+    g.font = '800 8px ui-sans-serif, system-ui, sans-serif';
+    g.fillStyle = 'rgba(255,222,140,.8)'; g.textAlign = 'center';
+    g.fillText('H I G H L I G H T', this.W / 2, y + 9);
+    g.font = '900 ' + fsz + 'px ui-sans-serif, system-ui, "Malgun Gothic", sans-serif';
+    g.fillStyle = col;
+    for (var i = 0; i < lines.length; i++) g.fillText(lines[i], this.W / 2, y + 22 + i * (fsz + 2));
+    g.textAlign = 'left';
+    g.restore();
   };
 
   BS.Renderer.prototype.drawWaterShimmer = function (g, f) {
@@ -575,8 +668,8 @@ window.BS = window.BS || {};
   };
 
   BS.Renderer.prototype.drawSoldier = function (g, s, baseD, eng) {
-    var d = baseD;
     var cls = s.type.key;
+    var d = baseD * (cls === 'heavy' ? 1.16 : 1);
     var sp = soldierSprite(s.side, cls, s.unit.id % 4, Math.max(6, Math.round(d * this.dpr)));
     // shadow
     g.fillStyle = 'rgba(20,28,14,.22)';
@@ -621,8 +714,12 @@ window.BS = window.BS || {};
     var bw = w - 8, bx = x + 4, by = y + h - 5;
     g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(bx, by, bw, 3);
     var mr = clamp(u.morale / u.maxMorale, 0, 1);
-    g.fillStyle = mr > 0.6 ? '#8ee08a' : mr > 0.3 ? '#f4cf5c' : '#f0644f';
-    g.fillRect(bx, by, bw * mr, 3);
+    if (u.type.noRout) {
+      g.fillStyle = '#b98be0'; g.fillRect(bx, by, bw, 3);
+    } else {
+      g.fillStyle = mr > 0.6 ? '#8ee08a' : mr > 0.3 ? '#f4cf5c' : '#f0644f';
+      g.fillRect(bx, by, bw * mr, 3);
+    }
     // count
     g.font = '700 ' + Math.round(clamp(this.W * 0.017, 8, 12)) + 'px ui-sans-serif, system-ui, -apple-system, "Malgun Gothic", sans-serif';
     g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -633,7 +730,15 @@ window.BS = window.BS || {};
     g.fillRect(x + 3, y + 3, 3, 3);
     // wavering / routing marker
     var mr2 = u.morale / u.maxMorale;
-    if (u.routing) {
+    if (u.type.noRout) {
+      g.fillStyle = '#b98be0';
+      g.beginPath(); g.arc(x + w - 5, y - 4, 5, 0, TAU); g.fill();
+      g.fillStyle = '#1d1226';
+      g.font = '900 7px ui-sans-serif, system-ui, sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('∞', x + w - 5, y - 4);
+      g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    } else if (u.routing) {
       g.fillStyle = '#ff6b5e';
       g.fillRect(x + w - 7, y - 3, 6, 6);
       g.fillStyle = '#fff';
@@ -650,6 +755,16 @@ window.BS = window.BS || {};
       g.font = '900 8px ui-sans-serif, system-ui, sans-serif';
       g.textAlign = 'center';
       g.fillText('동요', u.x, y - 3);
+      g.textAlign = 'left';
+    }
+    if (u.bulwarkT > 0) {
+      g.strokeStyle = 'rgba(160,220,255,' + (0.55 + 0.35 * Math.sin(this.time * 8)) + ')';
+      g.lineWidth = 2;
+      g.beginPath(); g.arc(u.x, u.y, Math.max(u.radius, 14) * 1.16, 0, TAU); g.stroke();
+      g.fillStyle = 'rgba(190,235,255,.95)';
+      g.font = '900 8px ui-sans-serif, system-ui, "Malgun Gothic", sans-serif';
+      g.textAlign = 'center';
+      g.fillText('철벽', u.x, y + h + 14);
       g.textAlign = 'left';
     }
     g.textAlign = 'left'; g.textBaseline = 'alphabetic';
@@ -689,6 +804,129 @@ window.BS = window.BS || {};
       g.fillText(label, x1, y1 - 20);
       g.textAlign = 'left';
     }
+  };
+
+  BS.Renderer.prototype.drawArcherAim = function (g, eng, ui) {
+    var list = [];
+    if (eng.deploy) {
+      eng.units.forEach(function (u) {
+        if (u.side === 0 && u.type.key === 'arch' && !u.dead) list.push({ u: u, strong: ui.selected === u });
+      });
+    } else if (ui.selected && ui.selected.side === 0 && ui.selected.type.key === 'arch' && !ui.selected.dead && !ui.selected.routing) {
+      list.push({ u: ui.selected, strong: true });
+    }
+    if (!list.length) return;
+    var self = this;
+    list.forEach(function (item) {
+      var u = item.u, R = eng.rangeOf(u);
+      if (!R) return;
+      var a = item.strong ? 0.9 : 0.3;
+      g.save();
+      // range ring
+      g.strokeStyle = 'rgba(126,232,164,' + a + ')';
+      g.lineWidth = item.strong ? 1.8 : 1;
+      g.setLineDash(item.strong ? [7, 5] : [4, 6]);
+      g.lineDashOffset = -(self.time * 16) % 12;
+      g.beginPath(); g.arc(u.x, u.y, R, 0, TAU); g.stroke();
+      g.setLineDash([]);
+      // firing sector (line of arc)
+      var base = u.facing - Math.PI / 2, half = Math.PI / 3.1;
+      var grd = g.createRadialGradient(u.x, u.y, R * 0.2, u.x, u.y, R);
+      grd.addColorStop(0, 'rgba(150,240,175,' + (a * 0.07) + ')');
+      grd.addColorStop(1, 'rgba(150,240,175,' + (a * 0.17) + ')');
+      g.fillStyle = grd;
+      g.beginPath(); g.moveTo(u.x, u.y); g.arc(u.x, u.y, R, base - half, base + half); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(150,240,175,' + (a * 0.5) + ')';
+      g.lineWidth = 1;
+      g.beginPath();
+      g.moveTo(u.x, u.y); g.lineTo(u.x + Math.cos(base - half) * R, u.y + Math.sin(base - half) * R);
+      g.moveTo(u.x, u.y); g.lineTo(u.x + Math.cos(base + half) * R, u.y + Math.sin(base + half) * R);
+      g.stroke();
+      // aiming chevrons along the line of fire
+      g.fillStyle = 'rgba(150,240,175,' + (a * 0.8) + ')';
+      var tx2 = Math.cos(base), ty2 = Math.sin(base), nx = -ty2, ny = tx2;
+      for (var i = 1; i <= 3; i++) {
+        var rr = R * (0.3 + i * 0.19);
+        var cxx = u.x + tx2 * rr, cyy = u.y + ty2 * rr;
+        g.beginPath();
+        g.moveTo(cxx + tx2 * 5, cyy + ty2 * 5);
+        g.lineTo(cxx - tx2 * 3 + nx * 4, cyy - ty2 * 3 + ny * 4);
+        g.lineTo(cxx - tx2 * 3 - nx * 4, cyy - ty2 * 3 - ny * 4);
+        g.closePath(); g.fill();
+      }
+      // lines to enemies in range: green = clear, red dashed = blocked
+      var tg = [];
+      eng.units.forEach(function (o) {
+        if (o.side !== 1 || o.dead || o.routing) return;
+        if (o.hidden && !o.hiddenSeen) return;
+        var dd2 = (o.x - u.x) * (o.x - u.x) + (o.y - u.y) * (o.y - u.y);
+        var d = Math.sqrt(dd2);
+        if (d < R + o.radius) tg.push({ o: o, d: d });
+      });
+      tg.sort(function (x, y) { return x.d - y.d; });
+      tg.slice(0, 3).forEach(function (t) {
+        var blocked = eng.losCover(u, t.o) > 0.26 || eng.solidBetween(u.x, u.y, t.o.x, t.o.y);
+        g.strokeStyle = blocked ? 'rgba(255,120,90,' + (a * 0.9) + ')' : 'rgba(150,240,175,' + (a * 0.8) + ')';
+        g.setLineDash(blocked ? [3, 5] : [6, 6]);
+        g.lineWidth = item.strong ? 1.3 : 1;
+        g.beginPath(); g.moveTo(u.x, u.y); g.lineTo(t.o.x, t.o.y); g.stroke();
+        g.setLineDash([]);
+        if (blocked && item.strong) {
+          g.font = '800 8px ui-sans-serif, system-ui, "Malgun Gothic", sans-serif';
+          g.textAlign = 'center';
+          var mx = (u.x + t.o.x) / 2, my = (u.y + t.o.y) / 2;
+          g.fillStyle = 'rgba(18,20,14,.72)';
+          g.fillRect(mx - 13, my - 7, 26, 12);
+          g.fillStyle = '#ff9a80';
+          g.fillText('사선 차단', mx, my + 2);
+          g.textAlign = 'left';
+        }
+      });
+      if (item.strong) {
+        var label = '사거리 · 사선';
+        g.font = '800 9px ui-sans-serif, system-ui, "Malgun Gothic", sans-serif';
+        var ly = clamp(u.y - R - 6, 14, self.H - 10);
+        var tw = g.measureText(label).width + 12;
+        g.fillStyle = 'rgba(16,22,14,.72)';
+        g.fillRect(u.x - tw / 2, ly - 11, tw, 14);
+        g.fillStyle = 'rgba(170,245,190,.95)';
+        g.textAlign = 'center';
+        g.fillText(label, u.x, ly);
+        g.textAlign = 'left';
+      }
+      g.restore();
+    });
+  };
+
+  BS.Renderer.prototype.drawFacingIndicator = function (g, u) {
+    var len = Math.max(u.radius * 1.7, 30);
+    var base = u.facing - Math.PI / 2, half = 0.5;
+    g.save();
+    g.fillStyle = 'rgba(150,200,255,.13)';
+    g.beginPath(); g.moveTo(u.x, u.y); g.arc(u.x, u.y, len, base - half, base + half); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(160,210,255,.7)';
+    g.lineWidth = 1.4;
+    g.beginPath(); g.moveTo(u.x, u.y); g.arc(u.x, u.y, len, base - half, base + half); g.closePath(); g.stroke();
+    var tx = Math.cos(base), ty = Math.sin(base), nx = -ty, ny = tx;
+    var ex = u.x + tx * len * 0.96, ey = u.y + ty * len * 0.96;
+    g.fillStyle = 'rgba(180,220,255,.95)';
+    g.beginPath();
+    g.moveTo(ex + tx * 6, ey + ty * 6);
+    g.lineTo(ex - tx * 4 + nx * 5, ey - ty * 4 + ny * 5);
+    g.lineTo(ex - tx * 4 - nx * 5, ey - ty * 4 - ny * 5);
+    g.closePath(); g.fill();
+    var d = Math.round(u.facing * 180 / Math.PI);
+    var lab = Math.abs(d) < 4 ? '정면' : (d < 0 ? '좌 ' : '우 ') + Math.abs(d) + '°';
+    g.font = '800 9px ui-sans-serif, system-ui, "Malgun Gothic", sans-serif';
+    var tw = g.measureText(lab).width + 12;
+    var lx = u.x, ly = u.y + len + 10;
+    g.fillStyle = 'rgba(16,22,14,.7)';
+    g.fillRect(lx - tw / 2, ly - 10, tw, 13);
+    g.fillStyle = '#cfe6ff';
+    g.textAlign = 'center';
+    g.fillText(lab, lx, ly);
+    g.textAlign = 'left';
+    g.restore();
   };
 
   BS.Renderer.prototype.drawSelection = function (g, u, eng) {

@@ -33,9 +33,21 @@ window.BS = window.BS || {};
       key: 'guard', ko: '근위대', en: 'GUARD', icon: 'crown',
       hp: 62, atk: 8.6, rate: 1.05, speed: 58, mass: 1.2, armor: 0.26,
       morale: 88, elite: true, desc: '장군의 호위. 사기가 좀처럼 꺾이지 않는다.'
+    },
+    heavy: {
+      key: 'heavy', ko: '중장보병', en: 'HEAVY FOOT', icon: 'shield',
+      hp: 58, atk: 7.2, rate: 1.25, speed: 38, mass: 1.55, armor: 0.30,
+      morale: 84, heavy: true, desc: '판갑과 큰 방패. 느리지만 정면에서 좀처럼 뚫리지 않는다.'
+    },
+    berserk: {
+      key: 'berserk', ko: '광전사', en: 'BERSERKERS', icon: 'axe',
+      hp: 48, atk: 9.2, rate: 0.94, speed: 71, mass: 1.1, armor: 0.02,
+      morale: 999, noRout: true, pierce: 0.35,
+      desc: '사기 면역. 맨몸으로 파고들어 강하게 베지만 방어가 없다.'
     }
   };
   BS.TYPE_ORDER = ['inf', 'spear', 'arch', 'cav', 'guard'];
+  BS.ENEMY_TYPES = ['heavy', 'berserk'];
 
   /* global balance knobs (tuned by simulation) */
   BS.BAL = {
@@ -214,8 +226,8 @@ window.BS = window.BS || {};
       rocks: [{ x: 0.35, y: 0.42, s: 1.1 }, { x: 0.66, y: 0.36, s: 0.9 }, { x: 0.74, y: 0.78, s: 0.8 }],
       flowers: 22,
       objective: { kind: 'hold', secs: 45, x: 0.50, y: 0.30, r: 0.17, text: '고지를 45초간 사수하라' },
-      brief: '잿빛 언덕을 적이 차지했다. 높은 자리의 적은 사기가 단단하고 화살이 더 멀리 날아간다.',
-      tip: '고지 중앙을 45초 지켜라. 고지에 선 부대는 공격·사기 보너스를 받는다.',
+      brief: '잿빛 언덕을 적이 차지했다. 중장보병이 방패를 세우고 고지를 지킨다. 높은 자리의 적은 사기가 단단하고 화살이 더 멀리 날아간다.',
+      tip: '고지 중앙을 45초 지켜라. 중장보병은 정면이 단단하니 측면을 노려라.',
       gold: 330,
       allies: [
         { t: 'inf', n: 14, name: '보병 1', u: 0.26, v: 0.84 },
@@ -228,7 +240,7 @@ window.BS = window.BS || {};
       ],
       enemies: [
         { t: 'inf', n: 12, name: '언덕 수비병', u: 0.38, v: 0.34 },
-        { t: 'inf', n: 12, name: '언덕 수비병', u: 0.58, v: 0.34 },
+        { t: 'heavy', n: 12, name: '잿빛 중장병', u: 0.58, v: 0.34 },
         { t: 'arch', n: 10, name: '고지 궁수', u: 0.48, v: 0.22 },
         { t: 'spear', n: 12, name: '잿빛 창병', u: 0.30, v: 0.24 },
         { t: 'cav', n: 12, name: '재 기병', u: 0.80, v: 0.18 },
@@ -244,8 +256,8 @@ window.BS = window.BS || {};
       forests: [{ x: 0.10, y: 0.14, r: 0.07, n: 6 }, { x: 0.88, y: 0.16, r: 0.07, n: 6 }],
       reeds: 90,
       objective: { kind: 'rout' },
-      brief: '패주하는 적을 수렁에서 끝내라. 진창은 모두를 느리게 하고 기병의 돌격을 죽인다.',
-      tip: '수렁에서는 이동이 느려지고 기병 돌격이 약해진다.',
+      brief: '패주하는 적을 수렁에서 끝내라. 진창은 모두를 느리게 하고 기병의 돌격을 죽인다. 사기 면역인 광전사는 도망치지 않으니 베어 넘겨야 한다.',
+      tip: '수렁에서는 이동이 느려지고 기병 돌격이 약해진다. 광전사는 패주하지 않는다.',
       gold: 375,
       allies: [
         { t: 'inf', n: 16, name: '보병 1', u: 0.24, v: 0.86 },
@@ -258,7 +270,8 @@ window.BS = window.BS || {};
       enemies: [
         { t: 'inf', n: 16, name: '도망병', u: 0.30, v: 0.42 },
         { t: 'inf', n: 16, name: '도망병', u: 0.56, v: 0.38 },
-        { t: 'arch', n: 12, name: '뒷걸음 궁수', u: 0.70, v: 0.30 },
+        { t: 'berserk', n: 10, name: '진창 광전사', u: 0.64, v: 0.32 },
+        { t: 'arch', n: 12, name: '뒷걸음 궁수', u: 0.70, v: 0.24 },
         { t: 'spear', n: 14, name: '수렁 창병', u: 0.44, v: 0.24 },
         { t: 'cav', n: 12, name: '진창 기병', u: 0.18, v: 0.28 }
       ]
@@ -272,8 +285,8 @@ window.BS = window.BS || {};
       rocks: [{ x: 0.30, y: 0.30, s: 1.2 }, { x: 0.70, y: 0.62, s: 1.1 }, { x: 0.62, y: 0.24, s: 0.8 }],
       forests: [{ x: 0.34, y: 0.12, r: 0.05, n: 5 }, { x: 0.66, y: 0.86, r: 0.05, n: 5 }],
       objective: { kind: 'rout' },
-      brief: '좁은 협곡에 적이 길을 막았다. 측면으로 돌 수 없으니 정면을 뚫는 수밖에 없다.',
-      tip: '협곡에서는 기병의 측면 기동이 막힌다.',
+      brief: '좁은 협곡에 적이 길을 막았다. 중장보병이 앞을 버티고 광전사가 뒤에서 몰아친다. 측면으로 돌 수 없으니 정면을 뚫는 수밖에 없다.',
+      tip: '협곡에서는 기병의 측면 기동이 막힌다. 철벽으로 중장보병을 묶고 광전사를 먼저 베어라.',
       gold: 580,
       allies: [
         { t: 'inf', n: 16, name: '보병 1', u: 0.40, v: 0.86 },
@@ -284,8 +297,9 @@ window.BS = window.BS || {};
         { t: 'guard', n: 10, name: '장군', u: 0.50, v: 0.97, general: true }
       ],
       enemies: [
-        { t: 'inf', n: 18, name: '협곡 보병', u: 0.42, v: 0.40 },
+        { t: 'heavy', n: 14, name: '철갑 협곡병', u: 0.42, v: 0.40 },
         { t: 'inf', n: 18, name: '협곡 보병', u: 0.56, v: 0.40 },
+        { t: 'berserk', n: 10, name: '협곡 광전사', u: 0.62, v: 0.32 },
         { t: 'spear', n: 16, name: '절벽 창병', u: 0.50, v: 0.26 },
         { t: 'arch', n: 14, name: '절벽 궁수', u: 0.34, v: 0.20 },
         { t: 'arch', n: 14, name: '절벽 궁수', u: 0.66, v: 0.20 },
@@ -293,7 +307,7 @@ window.BS = window.BS || {};
       ]
     },
     {
-      id: 'final', name: '최후의 결전', en: 'LAST STAND', ai: 'flank',
+      id: 'final', name: '최후의 결전', en: 'LAST STAND', ai: 'flank', timeLimit: 360,
       base: '#93bd64', base2: '#88b25a', patch: '#a4cd74', dirt: '#c4ae80',
       paths: [{ w: 0.07, color: '#c6b084', pts: [[-0.05, 0.62], [0.5, 0.52], [1.05, 0.58]] }],
       hills: [{ x: 0.14, y: 0.10, r: 0.14, h: 1 }, { x: 0.88, y: 0.12, r: 0.12, h: 1 }],
@@ -302,8 +316,8 @@ window.BS = window.BS || {};
       rocks: [{ x: 0.50, y: 0.60, s: 1.2 }, { x: 0.36, y: 0.72, s: 0.8 }, { x: 0.66, y: 0.68, s: 0.9 }],
       flowers: 40,
       objective: { kind: 'rout' },
-      brief: '적의 본대가 전장에 나섰다. 8개 부대, 150명. 모두를 무너뜨리면 전쟁이 끝난다.',
-      tip: '사기가 가장 약한 적 궁수부터 무너뜨려 연쇄 붕괴를 만들어라.',
+      brief: '적의 본대가 전장에 나섰다. 흑철 중장병의 방패벽, 사기 면역 광전사, 기병까지 아홉 부대. 모두를 무너뜨리면 전쟁이 끝난다.',
+      tip: '사기가 가장 약한 적 궁수부터 무너뜨려 연쇄 붕괴를 만들어라. 광전사는 패주하지 않는다.',
       gold: 580,
       allies: [
         { t: 'inf', n: 22, name: '보병 1', u: 0.28, v: 0.84 },
@@ -316,10 +330,11 @@ window.BS = window.BS || {};
         { t: 'guard', n: 14, name: '장군', u: 0.48, v: 0.98, general: true }
       ],
       enemies: [
-        { t: 'inf', n: 22, name: '흑철 보병', u: 0.24, v: 0.30 },
+        { t: 'heavy', n: 16, name: '흑철 중장병', u: 0.24, v: 0.30 },
         { t: 'inf', n: 22, name: '흑철 보병', u: 0.40, v: 0.32 },
         { t: 'spear', n: 20, name: '흑철 창병', u: 0.56, v: 0.30 },
         { t: 'spear', n: 20, name: '흑철 창병', u: 0.72, v: 0.32 },
+        { t: 'berserk', n: 12, name: '흑철 광전사', u: 0.30, v: 0.22 },
         { t: 'arch', n: 16, name: '흑철 궁수', u: 0.34, v: 0.20 },
         { t: 'arch', n: 16, name: '흑철 궁수', u: 0.62, v: 0.20 },
         { t: 'cav', n: 20, name: '흑철 기병', u: 0.86, v: 0.22 },
@@ -337,7 +352,9 @@ window.BS = window.BS || {};
     foot: { ko: '보병 중심', mix: [['inf', 4], ['spear', 3], ['arch', 2]] },
     horse: { ko: '기병 중심', mix: [['cav', 4], ['inf', 2], ['arch', 1]] },
     arrow: { ko: '궁수 중심', mix: [['arch', 4], ['spear', 2], ['inf', 2]] },
-    guard: { ko: '근위 혼성', mix: [['guard', 2], ['inf', 3], ['spear', 2], ['cav', 2]] }
+    guard: { ko: '근위 혼성', mix: [['guard', 2], ['inf', 3], ['spear', 2], ['cav', 2]] },
+    wall: { ko: '중장 방패벽', mix: [['heavy', 4], ['spear', 3], ['arch', 2]] },
+    frenzy: { ko: '광전사 무리', mix: [['berserk', 5], ['inf', 2], ['cav', 1]] }
   };
 
   /* veteran traits (level 2+) */
@@ -346,7 +363,9 @@ window.BS = window.BS || {};
     spear: { ko: '기병 사냥꾼', desc: '기병 상대 +25%' },
     arch: { ko: '명사수', desc: '사거리 +12% · 피해 +10%' },
     cav: { ko: '충격대장', desc: '돌격 충격 +25%' },
-    guard: { ko: '불굴', desc: '사기 +8' }
+    guard: { ko: '불굴', desc: '사기 +8' },
+    heavy: { ko: '철갑', desc: '방어 +0.06' },
+    berserk: { ko: '투광', desc: '공격 +10%' }
   };
 
   BS.SIDE_NAMES = { ally: '청군', enemy: '적군' };

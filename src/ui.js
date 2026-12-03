@@ -249,7 +249,7 @@ window.BS = window.BS || {};
   }
 
   /* ---------------- army ---------------- */
-  function typeColor(t) { return { inf: '#8fa6c4', spear: '#b08a55', arch: '#5f9e6b', cav: '#8f6fc4', guard: '#c99a2e' }[t] || '#999'; }
+  function typeColor(t) { return { inf: '#8fa6c4', spear: '#b08a55', arch: '#5f9e6b', cav: '#8f6fc4', guard: '#c99a2e', heavy: '#6f88a8', berserk: '#d9553a' }[t] || '#999'; }
 
   function renderArmy() {
     App.save = App.save || loadSave() || freshSave();
@@ -326,17 +326,36 @@ window.BS = window.BS || {};
       else if (u.general) gen.push(u);
       else front.push(u);
     });
+    var maxR = function (arr) { return arr.reduce(function (a, u) { return Math.max(a, u.radius || 0); }, 0); };
+    var rF = maxR(front), rB = maxR(back), rFl = maxR(flank), rG = maxR(gen);
+    var yGen = H * 0.95;
+    var yBack = yGen - (rG + rB + 8);
+    var yFlank = yBack - (rB + rFl + 8);
+    var yFront = yFlank - (rFl + rF + 8);
+    var top = H * 0.56;
+    if (yFront < top) {
+      var need = (rG + rB + 8) + (rB + rFl + 8) + (rFl + rF + 8) || 1;
+      var k = (yGen - top) / need;
+      yBack = yGen - (rG + rB + 8) * k;
+      yFlank = yBack - (rB + rFl + 8) * k;
+      yFront = yFlank - (rFl + rF + 8) * k;
+    }
     var place = function (arr, y, x0, x1) {
       var n = arr.length;
       arr.forEach(function (u, i) {
         u.x = (x0 + (x1 - x0) * ((i + 1) / (n + 1))) * W;
-        u.y = y * H;
+        u.y = y;
       });
     };
-    place(front, 0.725, 0.20, 0.80);
-    place(back, 0.815, 0.30, 0.70);
-    place(flank, 0.775, 0.08, 0.92);
-    gen.forEach(function (u) { u.x = 0.5 * W; u.y = 0.865 * H; });
+    place(front, yFront, 0.20, 0.80);
+    place(back, yBack, 0.32, 0.68);
+    flank.forEach(function (u, i) {
+      var side = i % 2 === 0 ? -1 : 1;
+      var row = Math.floor(i / 2);
+      u.x = (0.5 + side * (0.36 - row * 0.12)) * W;
+      u.y = yFlank;
+    });
+    gen.forEach(function (u) { u.x = 0.5 * W; u.y = yGen; });
     units.forEach(function (u) {
       u.order = null; u.facing = 0; u.state = 'idle';
     });
@@ -367,7 +386,7 @@ window.BS = window.BS || {};
     var eng = new BS.Engine({
       field: field, allyUnits: allyUnits, enemyUnits: enemyUnits,
       upgrades: App.save ? App.save.upgrades : {}, deploy: true, W: W, H: H,
-      timeLimit: 300, custom: !!customUnits
+      timeLimit: field.timeLimit || 300, custom: !!customUnits
     });
     // place per field spec for enemies (uv from data already used), allies auto
     if (!customUnits) autoArrange(eng.units.filter(function (u) { return u.side === 0; }), W, H);
@@ -388,6 +407,8 @@ window.BS = window.BS || {};
     $('#objSub').textContent = '아군 배치 단계 · 부대를 끌어 옮기세요';
     buildCards();
     updateHud(true);
+    syncDeployButtons();
+    setTimeout(resize, 0);
   };
 
   function placeCustom(units, W, H, enemy) {
@@ -518,9 +539,10 @@ window.BS = window.BS || {};
     }
     var eng2 = App.engine;
     if (eng2 && !eng2.deploy) {
-      var hb = $('#hornCd'), fb = $('#focusCd');
+      var hb = $('#hornCd'), fb = $('#focusCd'), bb = $('#bulwarkCd');
       if (hb) hb.style.transform = 'scaleY(' + (eng2.hornCd / eng2.hornMax) + ')';
       if (fb) fb.style.transform = 'scaleY(' + (eng2.focusCd / eng2.focusMax) + ')';
+      if (bb) bb.style.transform = 'scaleY(' + (eng2.bulwarkCd / eng2.bulwarkMax) + ')';
     }
     if (App.engine && App.engine.deploy) {
       var u = App.selected;
@@ -559,6 +581,7 @@ window.BS = window.BS || {};
     App.selected = u;
     buildCards();
     buildCmds();
+    syncDeployButtons();
     if (App.audio) App.audio.click();
   }
 
@@ -777,6 +800,17 @@ window.BS = window.BS || {};
       storeSave();
     }
     var allClear = win && isCampaign && App.save && App.save.cleared.length >= BS.FIELDS.length;
+    var mvp = r.mvp;
+    var rows = (r.units || []).slice().sort(function (a, b) { return (b.score || 0) - (a.score || 0); });
+    var mmss = function (s) { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); };
+    var mvpHtml = '';
+    if (mvp) {
+      mvpHtml = '<div class="mvp">' +
+        '<div class="mvp-badge">오늘의 MVP</div>' +
+        '<div class="mvp-body"><div class="mvp-name">' + mvp.name + ' <span>' + mvp.ko + '</span></div>' +
+        '<div class="mvp-line">격파 <b>' + mvp.kills + '</b> · 패주 기여 <b>' + mvp.routed + '</b> · 가한 피해 <b>' + fmt(mvp.dmg) + '</b></div></div>' +
+        '<div class="mvp-score">' + mvp.score + '</div></div>';
+    }
     if (allClear) {
       var asc = App.save.ascension || 0;
       openSheet('<div class="sub">ALL CLEAR · ' + (asc > 0 ? '승천 ' + asc : '전역') + '</div>' +
@@ -785,7 +819,9 @@ window.BS = window.BS || {};
         (asc > 0 ? '승천 ' + asc + '의 적은 더 크고 단단하다.' : '이제 더 강한 적과 다시 싸울 수 있다.') + '</div>' +
         '<div class="kv"><span>최종 전투 잔존</span><b>' + r.allyMen + ' / ' + r.allyStart + '명</b></div>' +
         '<div class="kv"><span>적 처치</span><b>' + r.killed + '명</b></div>' +
+        (mvp ? '<div class="kv"><span>최종전 MVP</span><b>' + mvp.name + ' · 격파 ' + mvp.kills + '</b></div>' : '') +
         '<div class="reward">◆ ' + r.gold + ' 골드 획득</div>' +
+        mvpHtml +
         '<div class="sheet-btns">' +
         '<button class="btn btn-ghost" data-act="to-map">전역 지도</button>' +
         '<button class="btn btn-seal" data-act="ascend">승천 ' + (asc + 1) + ' 시작</button>' +
@@ -794,16 +830,34 @@ window.BS = window.BS || {};
       if (App.audio) { App.audio.win(); }
       return;
     }
-    var html = '<div class="sub">' + App.battleInfo.field.en + '</div>' +
+    var tableHtml = '<table class="bstat"><thead><tr><th>부대</th><th>격파</th><th>패주</th><th>피해</th><th>손실</th></tr></thead><tbody>' +
+      rows.map(function (x) {
+        return '<tr class="' + (mvp && x.name === mvp.name ? 'mvp' : '') + (x.dead ? ' gone' : '') + '">' +
+          '<td><i style="background:' + typeColor(x.key) + '"></i>' + x.name + (x.general ? '★' : '') + '</td>' +
+          '<td>' + x.kills + '</td><td>' + x.routed + '</td><td>' + fmt(x.dmg) + '</td><td>' + x.lost + '</td></tr>';
+      }).join('') + '</tbody></table>';
+    var moments = (r.topMoments || []).slice(0, 4);
+    var hlHtml = '';
+    if (moments.length) {
+      hlHtml = '<div class="sec-label" style="margin-top:12px">전투 하이라이트</div><ol class="hl-list">' +
+        moments.map(function (m) {
+          return '<li class="' + (m.kind || 'info') + '"><b>' + mmss(m.t) + '</b>' + m.text + '</li>';
+        }).join('') + '</ol>';
+    }
+    var html = '<div class="sub">' + App.battleInfo.field.en + ' · ' + Math.floor(r.time / 60) + '분 ' + (r.time % 60) + '초</div>' +
       '<h2>' + (win ? '승리' : '패배') + '</h2>' +
-      '<div class="kv"><span>전과</span><b>' + (win ? r.reason : r.reason) + '</b></div>' +
-      '<div class="kv"><span>아군 잔존</span><b>' + r.allyMen + ' / ' + r.allyStart + '명</b></div>' +
-      '<div class="kv"><span>적군 잔존</span><b>' + r.enemyMen + ' / ' + r.enemyStart + '명</b></div>' +
-      '<div class="kv"><span>적 처치</span><b>' + r.killed + '명</b></div>' +
-      '<div class="kv"><span>아군 손실</span><b>' + r.lost + '명</b></div>' +
-      '<div class="kv"><span>패주시킨 부대</span><b>' + r.routed + '개</b></div>' +
-      '<div class="kv"><span>사격 · 돌격</span><b>' + r.volleys + '회 · ' + r.charges + '회</b></div>' +
-      '<div class="kv"><span>전투 시간</span><b>' + Math.floor(r.time / 60) + '분 ' + (r.time % 60) + '초</b></div>' +
+      '<div class="reason">' + r.reason + '</div>' +
+      '<div class="rgrid">' +
+      '<div><span>아군 잔존</span><b>' + r.allyMen + ' / ' + r.allyStart + '명</b></div>' +
+      '<div><span>적군 잔존</span><b>' + r.enemyMen + ' / ' + r.enemyStart + '명</b></div>' +
+      '<div><span>적 처치</span><b>' + r.killed + '명</b></div>' +
+      '<div><span>아군 손실</span><b>' + r.lost + '명</b></div>' +
+      '<div><span>패주시킨 부대</span><b>' + r.routed + '개</b></div>' +
+      '<div><span>사격 · 돌격</span><b>' + r.volleys + '회 · ' + r.charges + '회</b></div>' +
+      '</div>' +
+      mvpHtml +
+      '<div class="sec-label" style="margin-top:12px">부대별 전과</div>' + tableHtml +
+      hlHtml +
       '<div class="reward">◆ ' + r.gold + (isCampaign ? ' 골드 획득' : ' (연습 전투)') + '</div>' +
       '<div class="sheet-btns">' +
       (isCampaign ? '<button class="btn btn-ghost" data-act="to-map">전역 지도</button><button class="btn btn-seal" data-act="next">' + (win ? '다음 전장' : '다시 도전') + '</button>'
@@ -834,25 +888,27 @@ window.BS = window.BS || {};
   function presetArmy(key, total, side) {
     var mix = BS.PRESETS[key].mix;
     var wsum = mix.reduce(function (a, m) { return a + m[1]; }, 0);
-    var list = [], acc = 0;
-    mix.forEach(function (m) {
-      acc += m[1];
-      var n = Math.max(4, Math.round(total * m[1] / wsum));
-      list.push({ t: m[0], n: n, name: BS.TYPES[m[0]].ko + ' ' + (list.length + 1), level: 1 });
-    });
-    // trim/add to hit total
-    var cur = list.reduce(function (a, u) { return a + u.n; }, 0);
-    var diff = total - cur;
+    var counts = mix.map(function (m) { return Math.max(4, Math.round(total * m[1] / wsum)); });
+    var cur = counts.reduce(function (a, n) { return a + n; }, 0);
     var i = 0;
-    while (diff !== 0 && list.length) {
-      var u = list[i % list.length];
-      var step = diff > 0 ? 1 : -1;
-      if (u.n + step >= 4) { u.n += step; diff -= step; }
+    while (cur !== total && i < 500) {
+      var idx = i % counts.length;
+      var step = total > cur ? 1 : -1;
+      if (counts[idx] + step >= 4) { counts[idx] += step; cur += step; }
       i++;
-      if (i > 400) break;
     }
+    var list = [];
+    counts.forEach(function (n, idx) {
+      var t = mix[idx][0];
+      var units = Math.max(1, Math.round(n / 16));
+      var per = Math.floor(n / units), rem = n - per * units;
+      for (var j = 0; j < units; j++) {
+        var nn = per + (j < rem ? 1 : 0);
+        list.push({ t: t, n: nn, name: BS.TYPES[t].ko + ' ' + (list.length + 1), level: 1 });
+      }
+    });
     if (total >= 70) {
-      list.push({ t: 'guard', n: Math.max(5, Math.round(total * 0.06)), name: '장군', general: true, level: 1 });
+      list.push({ t: 'guard', n: Math.max(5, Math.round(total * 0.05)), name: '장군', general: true, level: 1 });
     }
     return list;
   }
@@ -905,6 +961,8 @@ window.BS = window.BS || {};
       case 'face-left': setFacing(-0.7); break;
       case 'face-up': setFacing(0); break;
       case 'face-right': setFacing(0.7); break;
+      case 'face-diag-left': setFacing(-Math.PI / 4); break;
+      case 'face-diag-right': setFacing(Math.PI / 4); break;
       case 'form-wide': setWidth(1); break;
       case 'form-normal': setWidth(0); break;
       case 'form-deep': setWidth(2); break;
@@ -915,6 +973,10 @@ window.BS = window.BS || {};
       case 'horn':
         if (eng && eng.horn()) { App.audio.horn(); showHint('나팔! 아군 사기 회복', 1800); }
         else showHint('나팔 쿨다운 ' + Math.ceil((eng ? eng.hornCd : 0)) + '초', 1200);
+        break;
+      case 'bulwark':
+        if (eng && eng.bulwark(App.selected)) { App.audio.horn(); showHint('철벽! 9초간 정면 방어 +45%', 1900); }
+        else showHint('철벽 쿨다운 ' + Math.ceil((eng ? eng.bulwarkCd : 0)) + '초', 1200);
         break;
       case 'focus':
         if (eng && eng.focusFire(App.selected)) { App.audio.bow(); showHint('집중 사격 8초', 1600); }
@@ -955,6 +1017,9 @@ window.BS = window.BS || {};
     if (!eng) return;
     var list = App.selected && App.selected.side === 0 ? [App.selected] : eng.units.filter(function (u) { return u.side === 0; });
     list.forEach(function (u) { u.facing = a; });
+    eng.syncSoldiers();
+    syncDeployButtons();
+    App.audio.click();
   }
 
   function setWidth(mode) {
@@ -964,6 +1029,27 @@ window.BS = window.BS || {};
     list.forEach(function (u) { eng.setWidth(u, mode); });
     App.audio.click();
     buildCards();
+    syncDeployButtons();
+  }
+
+  var FACE_MAP = {
+    'face-diag-left': -Math.PI / 4, 'face-left': -0.7, 'face-up': 0,
+    'face-right': 0.7, 'face-diag-right': Math.PI / 4
+  };
+  var WIDTH_MAP = { 'form-wide': 1, 'form-normal': 0, 'form-deep': 2 };
+  function syncDeployButtons() {
+    if (!App.engine || !App.engine.deploy) return;
+    var u = App.selected && App.selected.side === 0 ? App.selected : App.engine.units.filter(function (x) { return x.side === 0 && !x.dead; })[0];
+    var facing = u ? u.facing : 0;
+    var width = u ? (u.widthMode || 0) : 0;
+    Object.keys(FACE_MAP).forEach(function (k) {
+      var el = document.querySelector('#deployBar [data-act="' + k + '"]');
+      if (el) el.classList.toggle('on', Math.abs(facing - FACE_MAP[k]) < 0.08);
+    });
+    Object.keys(WIDTH_MAP).forEach(function (k) {
+      var el = document.querySelector('#deployBar [data-act="' + k + '"]');
+      if (el) el.classList.toggle('on', width === WIDTH_MAP[k]);
+    });
   }
 
   function nearestEnemyTo(u) {
@@ -1005,7 +1091,24 @@ window.BS = window.BS || {};
   }
 
   function openMenu() {
-    openSheet('<div class="sub">BATTLE</div><h2>전투 메뉴</h2>' +
+    var eng = App.engine;
+    var sum = '';
+    if (eng) {
+      var a = eng.strength(0), e = eng.strength(1);
+      var ms = (eng.milestones || []).slice(-3).reverse();
+      sum = '<div class="rgrid" style="margin-top:6px">' +
+        '<div><span>아군 잔존</span><b>' + a.men + ' / ' + eng.startStrength(0) + '명</b></div>' +
+        '<div><span>적군 잔존</span><b>' + e.men + ' / ' + eng.startStrength(1) + '명</b></div>' +
+        '<div><span>적 처치</span><b>' + eng.stats.enemyLoss + '명</b></div>' +
+        '<div><span>아군 손실</span><b>' + eng.stats.allyLoss + '명</b></div>' +
+        '<div><span>패주한 적</span><b>' + eng.units.filter(function (u) { return u.side === 1 && (u.routing || u.dead); }).length + '개</b></div>' +
+        '<div><span>전투 시간</span><b>' + Math.floor(eng.t / 60) + '분 ' + Math.floor(eng.t % 60) + '초</b></div>' +
+        '</div>' +
+        (ms.length ? '<div class="sec-label">최근 전황</div><ol class="hl-list">' +
+          ms.map(function (m) { return '<li class="' + (m.kind || 'info') + '"><b>' + Math.floor(m.t / 60) + ':' + ('0' + Math.floor(m.t % 60)).slice(-2) + '</b>' + m.text + '</li>'; }).join('') +
+          '</ol>' : '');
+    }
+    openSheet('<div class="sub">BATTLE</div><h2>전투 메뉴</h2>' + sum +
       '<div class="sheet-btns" style="flex-direction:column">' +
       '<button class="btn btn-ghost" data-act="close-ov">계속</button>' +
       '<button class="btn btn-ghost" data-act="restart">전투 다시 시작</button>' +

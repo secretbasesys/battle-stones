@@ -27,7 +27,7 @@
       </div>
       <div class="title-foot">
         <button class="chip-btn" data-act="sound" id="soundBtn">소리 켬</button>
-        <span class="ver">v1.4</span>
+        <span class="ver">v1.5</span>
       </div>
     </div>
   </section>
@@ -88,6 +88,7 @@
       <div class="abilities" id="abilities">
         <button class="abtn" data-act="horn" id="hornBtn"><b>나팔</b><i id="hornCd"></i></button>
         <button class="abtn" data-act="focus" id="focusBtn"><b>집중</b><i id="focusCd"></i></button>
+        <button class="abtn" data-act="bulwark" id="bulwarkBtn"><b>철벽</b><i id="bulwarkCd"></i></button>
       </div>
     </div>
     <div class="hud-bot">
@@ -95,16 +96,19 @@
       <div class="hud-cards" id="unitCards"></div>
       <div class="hud-cmds" id="cmds"></div>
       <div class="hud-deploy" id="deployBar">
-        <div class="dep-row">
-          <button class="btn btn-ghost btn-sm" data-act="auto">자동 정렬</button>
-          <button class="btn btn-ghost btn-sm" data-act="face-left">◀ 좌향</button>
-          <button class="btn btn-ghost btn-sm" data-act="face-up">▲ 정면</button>
-          <button class="btn btn-ghost btn-sm" data-act="face-right">우향 ▶</button>
+        <div class="dep-row dep-dir">
+          <span class="dep-lab">진형</span>
+          <button class="btn btn-ghost btn-sm" data-act="face-diag-left" title="좌 45° 대각">↖</button>
+          <button class="btn btn-ghost btn-sm" data-act="face-left" title="좌향">◀</button>
+          <button class="btn btn-ghost btn-sm" data-act="face-up" title="정면">▲</button>
+          <button class="btn btn-ghost btn-sm" data-act="face-right" title="우향">▶</button>
+          <button class="btn btn-ghost btn-sm" data-act="face-diag-right" title="우 45° 대각">↗</button>
         </div>
         <div class="dep-row">
-          <button class="btn btn-ghost btn-sm" data-act="form-wide">넓은 진형</button>
+          <button class="btn btn-ghost btn-sm" data-act="auto">자동 정렬</button>
+          <button class="btn btn-ghost btn-sm" data-act="form-wide">넓은</button>
           <button class="btn btn-ghost btn-sm" data-act="form-normal">표준</button>
-          <button class="btn btn-ghost btn-sm" data-act="form-deep">깊은 진형</button>
+          <button class="btn btn-ghost btn-sm" data-act="form-deep">깊은</button>
         </div>
         <button class="btn btn-seal btn-wide" data-act="start-battle">전투 개시</button>
       </div>
@@ -152,11 +156,17 @@
         <h3>부대 지휘</h3>
         <p><b>부대를 탭</b> → 선택. <b>빈 땅을 탭</b> → 이동. <b>적 부대를 탭</b> → 돌격(기병) 또는 사격(궁수).</p>
         <p><b>부대에서 땅으로 끌기</b> → 전술 화살표를 그어 명령. 일시정지 중에도 된다.</p>
+        <p><b>배치 단계</b>에서 진형 방향을 <b>↖ 좌대각 · ◀ 좌향 · ▲ 정면 · ▶ 우향 · ↗ 우대각</b>으로 돌리고 폭을 넓게/깊게 바꾼다. 궁수를 고르면 <b>사거리와 사선 링</b>이 뜬다.</p>
       </div>
       <div class="help-card">
         <h3>사기와 패주</h3>
         <p>측면·후방에서 맞으면 사기가 급격히 떨어진다. 사기가 0이 되면 부대가 <b>패주</b>하고, 옆 부대까지 흔들린다.</p>
         <p><b>창병</b>은 기병 돌격을 막고, <b>기병</b>은 측면 돌격이 핵심, <b>궁수</b>는 멀리서 사기를 깎는다.</p>
+        <p><b>중장보병</b>은 느리지만 정면이 단단하고 화살을 견딘다. <b>광전사</b>는 사기 면역이라 패주하지 않으니 전멸시켜야 한다.</p>
+      </div>
+      <div class="help-card">
+        <h3>지휘 능력</h3>
+        <p><b>나팔</b> 전군 사기 +16. <b>집중</b> 궁수 8초 사격 2배. <b>철벽</b> 선택 부대가 9초간 정면 방어 +45%로 버틴다.</p>
       </div>
       <div class="help-card">
         <h3>지형</h3>
