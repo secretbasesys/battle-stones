@@ -255,6 +255,43 @@ window.BS = window.BS || {};
         g.fillRect(Math.round(rx), Math.round(ry), 6 + rnd() * 16, 1);
       }
     }
+    // bridges over the river
+    if (f.river) {
+      (f.river.bridges || []).forEach(function (b) {
+        var bx0 = b.u0 * W, bx1 = b.u1 * W, by0 = f.river.y0 * H, by1 = f.river.y1 * H;
+        var bw = bx1 - bx0;
+        // shadow on water
+        g.fillStyle = 'rgba(0,0,0,.18)';
+        g.fillRect(bx0 + 4, by0 + 5, bw, (by1 - by0));
+        // deck
+        g.fillStyle = '#b98b56';
+        g.fillRect(bx0, by0 - 2, bw, (by1 - by0) + 4);
+        g.fillStyle = '#c99a62';
+        g.fillRect(bx0 + 2, by0 - 2, bw - 4, (by1 - by0) + 4);
+        // planks
+        for (var py = by0 - 2; py < by1 + 2; py += 5) {
+          g.fillStyle = 'rgba(90,58,28,.28)';
+          g.fillRect(bx0 + 1, py, bw - 2, 1);
+        }
+        // side rails
+        g.fillStyle = '#8a5f36';
+        g.fillRect(bx0, by0 - 3, 3, (by1 - by0) + 6);
+        g.fillRect(bx1 - 3, by0 - 3, 3, (by1 - by0) + 6);
+        g.fillStyle = 'rgba(255,240,200,.35)';
+        g.fillRect(bx0, by0 - 3, 2, (by1 - by0) + 6);
+        // posts
+        for (var q3 = 0; q3 < 4; q3++) {
+          var ppy = by0 + (by1 - by0) * (q3 / 3);
+          g.fillStyle = '#6d4526';
+          g.fillRect(bx0 - 1, ppy - 2, 4, 4);
+          g.fillRect(bx1 - 3, ppy - 2, 4, 4);
+        }
+        // bank stones
+        g.fillStyle = 'rgba(120,110,90,.7)';
+        g.fillRect(bx0 - 2, by0 - 5, bw + 4, 4);
+        g.fillRect(bx0 - 2, by1 + 1, bw + 4, 4);
+      });
+    }
     (f.pools || []).forEach(function (p) {
       var mx = p.x * W, my = p.y * H, mr = p.r * W;
       g.beginPath(); g.ellipse(mx, my, mr, mr * 0.66, 0, 0, TAU);
@@ -312,15 +349,33 @@ window.BS = window.BS || {};
         else g.fillRect(wx, wy, 6, wh);
         return;
       }
-      // stone wall blocks
-      g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(wx + 2, wy + wh * 0.7, ww, 4);
-      var bh = wh, bw = 13;
+      // stone wall: shadow, front face, top walkway
+      g.fillStyle = 'rgba(0,0,0,.22)';
+      g.fillRect(wx + 3, wy + wh - 2, ww, 7);
+      g.fillStyle = w.kind === 'gate' ? '#8a6844' : '#9d9788';
+      g.fillRect(wx, wy, ww, wh);
+      var bh = Math.max(6, wh * 0.45), bw = 13;
+      // front face blocks
       for (var bx = wx; bx < wx + ww; bx += bw) {
         var row = Math.floor((bx - wx) / bw) % 2;
-        g.fillStyle = w.kind === 'gate' ? '#a8825a' : (row ? '#b9b3a4' : '#c6c0b0');
+        g.fillStyle = w.kind === 'gate' ? '#a8825a' : (row ? '#c2bcab' : '#cfc9b8');
         g.fillRect(bx, wy, bw - 1, bh);
-        g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(bx, wy, bw - 1, 2);
-        g.fillStyle = 'rgba(60,54,44,.4)'; g.fillRect(bx, wy + bh - 2, bw - 1, 2);
+        g.fillStyle = 'rgba(255,255,255,.3)';
+        g.fillRect(bx, wy, bw - 1, 2);
+        g.fillStyle = 'rgba(60,54,44,.35)';
+        g.fillRect(bx, wy + bh - 2, bw - 1, 2);
+      }
+      // walkway on top
+      g.fillStyle = w.kind === 'gate' ? '#c19a6a' : '#dcd6c4';
+      g.fillRect(wx, wy + bh, ww, Math.max(3, wh - bh));
+      g.fillStyle = 'rgba(255,255,255,.45)';
+      g.fillRect(wx, wy + bh, ww, 2);
+      // crenellations
+      if (w.kind !== 'gate') {
+        g.fillStyle = '#b5af9e';
+        for (var bx2 = wx + 2; bx2 < wx + ww - 4; bx2 += 16) g.fillRect(bx2, wy - 5, 9, 6);
+        g.fillStyle = 'rgba(255,255,255,.4)';
+        for (var bx3 = wx + 2; bx3 < wx + ww - 4; bx3 += 16) g.fillRect(bx3, wy - 5, 9, 2);
       }
       if (w.kind === 'gate') {
         g.fillStyle = 'rgba(70,44,24,.65)';
@@ -410,12 +465,12 @@ window.BS = window.BS || {};
     // hidden reveal
     var self = this;
     eng.units.forEach(function (u) {
-      if (u.side === 1 && u.hidden && !u.hiddenSeen && !u.dead) {
+      if (u.side === 1 && u.hidden && !u.hiddenSeen && !u.dead && !eng.deploy) {
         var near = false;
         for (var k = 0; k < eng.units.length; k++) {
           var a = eng.units[k];
           if (a.side !== 0 || a.dead) continue;
-          if (Math.abs(a.x - u.x) < 190 && Math.abs(a.y - u.y) < 190) { near = true; break; }
+          if (Math.abs(a.x - u.x) < 125 && Math.abs(a.y - u.y) < 125) { near = true; break; }
         }
         if (near) {
           u.hiddenSeen = true;

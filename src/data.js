@@ -197,12 +197,12 @@ window.BS = window.BS || {};
         { t: 'guard', n: 8, name: '장군', u: 0.40, v: 0.97, general: true }
       ],
       enemies: [
-        { t: 'arch', n: 12, name: '성벽 궁수', u: 0.30, v: 0.20 },
-        { t: 'arch', n: 12, name: '성벽 궁수', u: 0.70, v: 0.20 },
-        { t: 'inf', n: 14, name: '문지기', u: 0.50, v: 0.35 },
-        { t: 'spear', n: 14, name: '성문 창병', u: 0.36, v: 0.40 },
-        { t: 'spear', n: 14, name: '성문 창병', u: 0.64, v: 0.40 },
-        { t: 'guard', n: 8, name: '성주', u: 0.50, v: 0.16, general: true }
+        { t: 'arch', n: 12, name: '성벽 궁수', u: 0.30, v: 0.225 },
+        { t: 'arch', n: 12, name: '성벽 궁수', u: 0.70, v: 0.225 },
+        { t: 'inf', n: 14, name: '문지기', u: 0.50, v: 0.195 },
+        { t: 'spear', n: 14, name: '성문 창병', u: 0.36, v: 0.175 },
+        { t: 'spear', n: 14, name: '성문 창병', u: 0.64, v: 0.175 },
+        { t: 'guard', n: 8, name: '성주', u: 0.50, v: 0.075, general: true }
       ]
     },
     {
@@ -213,9 +213,9 @@ window.BS = window.BS || {};
       forests: [{ x: 0.12, y: 0.52, r: 0.07, n: 7 }, { x: 0.90, y: 0.26, r: 0.07, n: 6 }],
       rocks: [{ x: 0.35, y: 0.42, s: 1.1 }, { x: 0.66, y: 0.36, s: 0.9 }, { x: 0.74, y: 0.78, s: 0.8 }],
       flowers: 22,
-      objective: { kind: 'rout' },
+      objective: { kind: 'hold', secs: 45, x: 0.50, y: 0.30, r: 0.17, text: '고지를 45초간 사수하라' },
       brief: '잿빛 언덕을 적이 차지했다. 높은 자리의 적은 사기가 단단하고 화살이 더 멀리 날아간다.',
-      tip: '고지에 선 부대는 공격·사기 보너스를 받는다.',
+      tip: '고지 중앙을 45초 지켜라. 고지에 선 부대는 공격·사기 보너스를 받는다.',
       gold: 240,
       allies: [
         { t: 'inf', n: 14, name: '보병 1', u: 0.26, v: 0.84 },
@@ -338,6 +338,15 @@ window.BS = window.BS || {};
     horse: { ko: '기병 중심', mix: [['cav', 4], ['inf', 2], ['arch', 1]] },
     arrow: { ko: '궁수 중심', mix: [['arch', 4], ['spear', 2], ['inf', 2]] },
     guard: { ko: '근위 혼성', mix: [['guard', 2], ['inf', 3], ['spear', 2], ['cav', 2]] }
+  };
+
+  /* veteran traits (level 2+) */
+  BS.TRAITS = {
+    inf: { ko: '철벽', desc: '방어 +0.05' },
+    spear: { ko: '기병 사냥꾼', desc: '기병 상대 +25%' },
+    arch: { ko: '명사수', desc: '사거리 +12% · 피해 +10%' },
+    cav: { ko: '충격대장', desc: '돌격 충격 +25%' },
+    guard: { ko: '불굴', desc: '사기 +8' }
   };
 
   BS.SIDE_NAMES = { ally: '청군', enemy: '적군' };

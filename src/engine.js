@@ -37,6 +37,9 @@ window.BS = window.BS || {};
     this.acc = 0;
     this.frame = 0;
     this.stats = { allyKills: 0, allyLoss: 0, enemyKills: 0, enemyLoss: 0, volleys: 0, charges: 0, routs: 0, arrows: 0 };
+    this.holdT = 0;
+    this.hornCd = 0; this.hornMax = 48;
+    this.focusCd = 0; this.focusMax = 34;
     this.upgrades = cfg.upgrades || {};
     this.families = cfg.families || null;
     this.field = cfg.field;
@@ -94,7 +97,8 @@ window.BS = window.BS || {};
       var up = self.upgrades;
       var hpMul = (1 + (up.armor || 0) * 0.08) * L.hp;
       var atkMul = (1 + (up.forge || 0) * 0.07) * L.atk;
-      var moraleMax = type.morale + L.morale + (up.banner || 0) * 5 + (d.vet || 0);
+      var trait = lvl >= 2 ? BS.TRAITS[type.key] : null;
+      var moraleMax = type.morale + L.morale + (up.banner || 0) * 5 + (d.vet || 0) + (trait && type.key === 'guard' ? 8 : 0);
       var u = {
         id: self.units.length, side: side, type: type, level: lvl, name: d.name || (type.ko + ' ' + (i + 1)),
         general: !!d.general, hidden: !!d.hidden, men: [], startN: n, alive: n,
@@ -106,7 +110,8 @@ window.BS = window.BS || {};
         volleyCd: rand(0.5, 2), chargeT: 0, chargeHit: false, flankT: 0, rearT: 0,
         auraCd: 0, history: [], routing: false, dead: false, hurtT: 0, hiddenSeen: false,
         hpMul: hpMul, atkMul: atkMul, arrows: 0, kills: 0, losses: 0, routeT: 0,
-        orderFlash: 0
+        orderFlash: 0, trait: trait, armorBonus: (trait && type.key === 'inf') ? 0.05 : 0,
+        focusT: 0
       };
       self.computeFormation(u, n);
       for (var k = 0; k < n; k++) {
@@ -194,6 +199,15 @@ window.BS = window.BS || {};
       if (this.inRect(x, y, w, 3)) return w;
     }
     return null;
+  };
+
+  BS.Engine.prototype.solidBetween = function (x1, y1, x2, y2) {
+    var steps = 5;
+    for (var i = 1; i < steps; i++) {
+      var t = i / steps;
+      if (this.solidAt(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t)) return true;
+    }
+    return false;
   };
 
   BS.Engine.prototype.terrainSpeed = function (x, y) {
@@ -319,6 +333,29 @@ window.BS = window.BS || {};
         if (gu.targetGate && !gu.dead && !gu.routing) this.damageGate(gu, dt);
       }
     }
+    if (!this.deploy && this.field.objective && this.field.objective.kind === 'hold') {
+      var oz = this.field.objective;
+      var held = false;
+      for (var hi = 0; hi < this.units.length; hi++) {
+        var hu = this.units[hi];
+        if (hu.side !== 0 || hu.dead || hu.routing) continue;
+        var hx = hu.x / this.W - oz.x, hy = hu.y / this.H - oz.y;
+        if (Math.sqrt(hx * hx + hy * hy) < oz.r) { held = true; break; }
+      }
+      for (var ei2 = 0; ei2 < this.units.length; ei2++) {
+        var eu2 = this.units[ei2];
+        if (eu2.side !== 1 || eu2.dead || eu2.routing) continue;
+        var ex2 = eu2.x / this.W - oz.x, ey2 = eu2.y / this.H - oz.y;
+        if (Math.sqrt(ex2 * ex2 + ey2 * ey2) < oz.r) { held = false; break; }
+      }
+      if (held) this.holdT += dt;
+    }
+    this.hornCd = Math.max(0, this.hornCd - dt);
+    this.focusCd = Math.max(0, this.focusCd - dt);
+    for (var fi2 = 0; fi2 < this.units.length; fi2++) {
+      var fu = this.units[fi2];
+      if (fu.focusT > 0) fu.focusT = Math.max(0, fu.focusT - dt);
+    }
     this.updateSoldiers(dt);
     this.updateProjectiles(dt);
     for (var e = this.effects.length - 1; e >= 0; e--) {
@@ -339,7 +376,8 @@ window.BS = window.BS || {};
     u.orderFlash = Math.max(0, u.orderFlash - dt);
     // contact detection
     var near = this.nearestEnemyUnit(u, 0);
-    u.contact = near && (Math.sqrt(dist2(u.x, u.y, near.x, near.y)) - near.radius - u.radius < 10) ? near : null;
+    u.contact = (near && (Math.sqrt(dist2(u.x, u.y, near.x, near.y)) - near.radius - u.radius < 10)
+      && !this.solidBetween(u.x, u.y, near.x, near.y)) ? near : null;
 
     if (u.routing) {
       u.routeT += dt;
@@ -365,12 +403,13 @@ window.BS = window.BS || {};
           var ang = Math.atan2(target.x - u.x, -(target.y - u.y));
           u.facing = this.turn(u.facing, ang, dt * 2.2);
           var td = Math.sqrt(dist2(u.x, u.y, target.x, target.y));
-          var want = u.type.ranged.range * 0.78;
+          var want = u.type.ranged.range * ((u.trait && u.trait.ko === '명사수') ? 0.84 : 0.78);
           if (td > want) { this.moveUnit(u, target.x, target.y, dt, speedMul * 0.9, 24); }
           u.volleyCd -= dt;
-          if (u.volleyCd <= 0 && td < u.type.ranged.range + target.radius && !this.lineBlocked(u, target)) {
+          var rng = u.type.ranged.range * ((u.trait && u.trait.ko === '명사수') ? 1.12 : 1);
+          if (u.volleyCd <= 0 && td < rng + target.radius && !this.lineBlocked(u, target)) {
             this.fireVolley(u, target);
-            u.volleyCd = u.type.ranged.cd * (0.9 + Math.random() * 0.2);
+            u.volleyCd = u.type.ranged.cd * (0.9 + Math.random() * 0.2) * (u.focusT > 0 ? 0.5 : 1);
           }
         }
         return;
@@ -435,7 +474,7 @@ window.BS = window.BS || {};
         var b = us[j];
         if (b.dead || b.side !== a.side) continue;
         var dx = b.x - a.x, dy = b.y - a.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
-        var minD = (a.radius + b.radius) * 0.92;
+        var minD = (a.radius + b.radius) * (b.side === a.side ? 0.92 : 0.72);
         if (d < minD) {
           var push = (minD - d) * 0.5 * Math.min(1, dt * 10);
           a.x -= dx / d * push; a.y -= dy / d * push;
@@ -490,7 +529,7 @@ window.BS = window.BS || {};
       var s = enemy.men[i];
       if (s.dead) continue;
       if (dist2(s.x, s.y, u.x, u.y) < Math.pow(enemy.radius * 0.8 + 30, 2)) {
-        s.hp -= impact * (u.type.charge ? u.type.charge.mult : 1.4) * rand(0.8, 1.2) * BS.BAL.chargeImpact;
+        s.hp -= impact * (u.type.charge ? u.type.charge.mult : 1.4) * rand(0.8, 1.2) * BS.BAL.chargeImpact * (u.trait && u.trait.ko === '충격대장' ? 1.25 : 1);
         s.x -= Math.sin(u.facing) * 18; s.y += Math.cos(u.facing) * 18;
         s.sparkT = 0.2;
         hits++;
@@ -531,14 +570,14 @@ window.BS = window.BS || {};
 
       // leash: a soldier never wanders far from his place in the formation
       var mySlot = this.slotPos(u, s.slot);
-      var leash = Math.max(u.spacing * 1.25, 13);
+      var leash = Math.max(u.spacing * 0.95, 11);
       var offSlot = Math.sqrt((s.x - mySlot.x) * (s.x - mySlot.x) + (s.y - mySlot.y) * (s.y - mySlot.y));
       // find target
       var best = null, bd = 26 * 26;
       self.near(s.x, s.y, 26, function (o) {
         if (o.side === s.side || o.dead) return;
         var d = (o.x - s.x) * (o.x - s.x) + (o.y - s.y) * (o.y - s.y);
-        if (d < bd) { bd = d; best = o; }
+        if (d < bd && !self.solidBetween(s.x, s.y, o.x, o.y)) { bd = d; best = o; }
       });
       if (best && offSlot < leash) {
         engaged = true;
@@ -576,8 +615,8 @@ window.BS = window.BS || {};
       self.near(s.x, s.y, 8, function (o) {
         if (o === s) return;
         var dx = s.x - o.x, dy = s.y - o.y, d2 = dx * dx + dy * dy;
-        if (d2 < 46 && d2 > 0.01) {
-          var d = Math.sqrt(d2), push = (6.8 - d) * 0.28;
+        if (d2 < 40 && d2 > 0.01) {
+          var d = Math.sqrt(d2), push = (6.2 - d) * 0.24;
           s.x += dx / d * push; s.y += dy / d * push;
         }
       });
@@ -626,12 +665,12 @@ window.BS = window.BS || {};
     if (dot < -0.35) { mult *= 1.45; pos = 'rear'; }
     else if (dot < 0.45) { mult *= 1.2; pos = 'flank'; }
     // matchup
-    if (u.type.spear && eu.type.key === 'cav') mult *= 2.1;
+    if (u.type.spear && eu.type.key === 'cav') mult *= (u.trait && u.trait.ko === '기병 사냥꾼' ? 2.65 : 2.1);
     if (u.type.key === 'cav' && eu.type.spear) mult *= 0.72;
     if (u.type.key === 'cav' && !u.contact) mult *= 1.15;
     // shield wall
     var guard = (eu.type.key === 'inf' || eu.type.key === 'spear') && (eu.state === 'hold' || (eu.order && eu.order.kind === 'move' && !eu.contact));
-    var armor = eu.type.armor * (guard ? 1.35 : 1);
+    var armor = (eu.type.armor + (eu.armorBonus || 0)) * (guard ? 1.35 : 1);
     if (pos !== 'front') armor *= 0.55;
     // elevation
     if (this.elevation(s.x, s.y) > this.elevation(target.x, target.y)) mult *= 1.1;
@@ -778,6 +817,7 @@ window.BS = window.BS || {};
     if (n <= 0) return;
     var self = this;
     var shots = Math.min(n, 14);
+    var aMul = (u.trait && u.trait.ko === '명사수') ? 1.1 : 1;
     for (var i = 0; i < shots; i++) {
       var src = u.men[Math.floor(Math.random() * u.men.length)];
       if (!src || src.dead) continue;
@@ -786,7 +826,7 @@ window.BS = window.BS || {};
       this.projectiles.push({
         x0: src.x, y0: src.y, x1: tx, y1: ty, x: src.x, y: src.y,
         t: 0, dur: 0.75 + Math.random() * 0.45, side: u.side, target: target,
-        dmg: u.type.ranged.dmg * u.atkMul * rand(0.85, 1.15)
+        dmg: u.type.ranged.dmg * u.atkMul * aMul * rand(0.85, 1.15)
       });
     }
     this.stats.volleys++; this.stats.arrows += shots;
@@ -876,6 +916,7 @@ window.BS = window.BS || {};
     if (obj.kind === 'breach' && this.gate && !this.gate.broken) {
       if (e.units === 0 || e.men === 0) { /* still need gate */ }
     }
+    if (obj.kind === 'hold' && this.holdT >= (obj.secs || 45)) return this.finish(true, '고지 사수 성공');
     var gateLock = obj.kind === 'breach' && this.gate && !this.gate.broken;
     if (e.units === 0 || e.men === 0) return this.finish(true, '적군 전멸');
     if (a.units === 0 || a.men === 0) return this.finish(false, '아군 전멸');
@@ -901,6 +942,48 @@ window.BS = window.BS || {};
       gold: win ? (this.field.gold || 150) : Math.round((this.field.gold || 150) * 0.25)
     };
     this.commentary(win ? '승리! ' + reason : '패배. ' + reason, win ? 'good' : 'bad');
+  };
+
+  /* ---------------- commander abilities ---------------- */
+  BS.Engine.prototype.horn = function () {
+    if (this.hornCd > 0 || this.over) return false;
+    this.hornCd = this.hornMax;
+    var n = 0;
+    this.units.forEach(function (u) {
+      if (u.side === 0 && !u.dead && !u.routing) {
+        u.morale = Math.min(u.maxMorale, u.morale + 16);
+        n++;
+      }
+    });
+    this.ring(this.W / 2, this.H / 2, '#ffe27a', Math.max(this.W, this.H) * 0.6);
+    this.commentary('나팔이 울린다! 아군 ' + n + '개 부대의 사기가 회복됐다.', 'good');
+    return true;
+  };
+
+  BS.Engine.prototype.focusFire = function (unit) {
+    if (this.focusCd > 0 || this.over) return false;
+    var self = this;
+    var u = unit && unit.type.key === 'arch' ? unit : null;
+    if (!u) {
+      var best = null;
+      this.units.forEach(function (o) {
+        if (o.side !== 0 || o.dead || o.routing || o.type.key !== 'arch') return;
+        if (!best || o.alive > best.alive) best = o;
+      });
+      u = best;
+    }
+    if (!u) {
+      this.commentary('집중 사격: 지시할 궁수가 없다.', 'warn');
+      return false;
+    }
+    this.focusCd = this.focusMax;
+    u.focusT = 8;
+    u.volleyCd = 0;
+    var t = this.nearestEnemyUnit(u, 400);
+    if (t) { u.order = { kind: 'volley', tx: t.x, ty: t.y, target: t, t: 0 }; u.state = 'move'; }
+    this.floater(u.x, u.y - u.radius - 10, '집중 사격!', '#ffd166');
+    this.commentary(u.name + ', 집중 사격 준비.', 'ally', u);
+    return true;
   };
 
   /* gate attack helper used by UI */

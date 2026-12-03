@@ -264,6 +264,7 @@ window.BS = window.BS || {};
         '<div class="ucard-h"><span class="dot" style="background:' + typeColor(u.t) + '"></span>' +
         '<span class="ucard-name">' + u.name + '</span>' +
         '<span class="ucard-lv">' + L.ko + ' ' + (u.level + 1) + '</span>' +
+        (u.level >= 2 && BS.TRAITS[u.t] ? '<span class="ucard-lv" style="color:#b2432f;border-color:#b2432f">' + BS.TRAITS[u.t].ko + '</span>' : '') +
         '<span class="ucard-n">' + u.n + '<span>명</span></span></div>' +
         '<div class="ucard-bar"><i style="width:' + Math.round(100 * u.n / Math.max(1, u.maxN)) + '%"></i></div>' +
         '<div class="ucard-acts">' +
@@ -372,6 +373,7 @@ window.BS = window.BS || {};
     App.renderer.layout(W, H, field);
     eng.resize(W, H);
     $('#deployBar').classList.add('on');
+    $('#abilities').classList.remove('on');
     $('#cmds').style.display = 'none';
     $('#objText').textContent = field.name + ' · ' + objectiveLabel(field);
     $('#objSub').textContent = '아군 배치 단계 · 부대를 끌어 옮기세요';
@@ -392,7 +394,7 @@ window.BS = window.BS || {};
 
   function objectiveLabel(f) {
     if (f.objective.kind === 'breach') return '성문 파괴';
-    if (f.objective.kind === 'hold') return '거점 사수';
+    if (f.objective.kind === 'hold') return '거점 ' + (f.objective.secs || 45) + '초 사수';
     return '적 전멸';
   }
 
@@ -467,6 +469,19 @@ window.BS = window.BS || {};
     var ab = $('#allyBar'), eb = $('#enemyBar');
     if (ab) ab.style.width = Math.round(100 * a.men / Math.max(1, as)) + '%';
     if (eb) eb.style.width = Math.round(100 * e.men / Math.max(1, es)) + '%';
+    var clock = $('#objSub');
+    if (clock && !eng.deploy) {
+      var left = Math.max(0, eng.timeLimit - eng.t);
+      var fld = App.battleInfo ? App.battleInfo.field : null;
+      var txt;
+      if (fld && fld.objective.kind === 'hold') {
+        txt = '거점 사수 ' + Math.floor(eng.holdT) + ' / ' + (fld.objective.secs || 45) + '초';
+      } else {
+        var label = fld ? objectiveLabel(fld) : '';
+        txt = label + ' · ' + Math.floor(left / 60) + ':' + ('0' + Math.floor(left % 60)).slice(-2) + ' 남음';
+      }
+      if (clock.dataset.base !== txt) { clock.dataset.base = txt; clock.textContent = txt; }
+    }
     var am = $('#allyMen'), em = $('#enemyMen');
     if (am.textContent !== String(a.men)) am.textContent = a.men;
     if (em.textContent !== String(e.men)) em.textContent = e.men;
@@ -489,6 +504,12 @@ window.BS = window.BS || {};
     if (now - App.lastHud > 120) {
       App.lastHud = now;
       updateHud(false);
+    }
+    var eng2 = App.engine;
+    if (eng2 && !eng2.deploy) {
+      var hb = $('#hornCd'), fb = $('#focusCd');
+      if (hb) hb.style.transform = 'scaleY(' + (eng2.hornCd / eng2.hornMax) + ')';
+      if (fb) fb.style.transform = 'scaleY(' + (eng2.focusCd / eng2.focusMax) + ')';
     }
     if (App.engine && App.engine.deploy) {
       var u = App.selected;
@@ -638,7 +659,16 @@ window.BS = window.BS || {};
     foes.forEach(function (a) { load[a.id] = 0; });
     var mine = eng.units.filter(function (u) { return u.side === 1 && !u.dead; });
     mine.sort(function (a, b) { return a.x - b.x; });
+    var gateY = (eng.gate && !eng.gate.broken) ? eng.gate.y1 * eng.H : -1;
     mine.forEach(function (u, idx) {
+      if (gateY > 0 && u.y < gateY + 20) {
+        // defenders behind the gate hold the wall
+        if (u.type.key === 'arch') {
+          var t0 = foes[0];
+          if (t0) eng.order(u, 'volley', t0.x, t0.y, t0);
+        } else eng.order(u, 'hold', u.x, u.y, null);
+        return;
+      }
       var best = null, bd = 1e9;
       foes.forEach(function (a) {
         var d = Math.sqrt(Math.pow(a.x - u.x, 2) + Math.pow(a.y - u.y, 2)) + load[a.id] * 120;
@@ -656,6 +686,7 @@ window.BS = window.BS || {};
       eng.order(u, u.type.key === 'cav' ? 'charge' : 'move', best.x + ox, best.y + 26, u.type.key === 'cav' ? best : null);
     });
     $('#deployBar').classList.remove('on');
+    $('#abilities').classList.add('on');
     $('#cmds').style.display = '';
     $('#objSub').textContent = objectiveLabel(App.battleInfo.field) + ' · ' + (App.battleInfo.field.tip || '');
     buildCmds();
@@ -714,8 +745,11 @@ window.BS = window.BS || {};
           var eu = eng.units.filter(function (x) { return x.side === 0; })[i];
           if (eu) {
             var ratio = eu.alive / Math.max(1, eu.startN);
-            u.n = Math.max(1, Math.round(u.n * ratio));
+            var before = u.n;
+            var after = Math.max(1, Math.round(u.n * ratio));
             u.maxN = Math.max(u.maxN || u.n, u.n);
+            // 부상병 일부 복귀 (승리 보상)
+            u.n = Math.min(u.maxN, after + Math.round((before - after) * 0.25));
           }
           i++;
         });
@@ -837,6 +871,14 @@ window.BS = window.BS || {};
       case 'cmd-volley': cmdVolley(); break;
       case 'cmd-hold': cmdHold(); break;
       case 'cmd-retreat': cmdRetreat(); break;
+      case 'horn':
+        if (eng && eng.horn()) { App.audio.horn(); showHint('나팔! 아군 사기 회복', 1800); }
+        else showHint('나팔 쿨다운 ' + Math.ceil((eng ? eng.hornCd : 0)) + '초', 1200);
+        break;
+      case 'focus':
+        if (eng && eng.focusFire(App.selected)) { App.audio.bow(); showHint('집중 사격 8초', 1600); }
+        else showHint('집중 사격 쿨다운 ' + Math.ceil((eng ? eng.focusCd : 0)) + '초', 1200);
+        break;
       case 'next': closeSheet();
         if (eng && eng.result && eng.result.win) {
           App.mapSel = Math.min(BS.FIELDS.length - 1, App.battleInfo.idx + 1);
@@ -1040,6 +1082,13 @@ window.BS = window.BS || {};
       b.addEventListener('click', function (e) { e.stopPropagation(); startCustom(); });
     });
     bindStage();
+    window.addEventListener('keydown', function (ev) {
+      if (App.screen !== 'battle' || !App.engine) return;
+      if (ev.code === 'Space') { ev.preventDefault(); togglePause(); }
+      else if (ev.key === '1') { App.engine.speed = 1; $('#speedBtn').textContent = '1×'; }
+      else if (ev.key === '2') { App.engine.speed = 2; $('#speedBtn').textContent = '2×'; }
+      else if (ev.key === 'Escape') closeSheet();
+    });
     window.addEventListener('resize', resize);
     if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
     document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
