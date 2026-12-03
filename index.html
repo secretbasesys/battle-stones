@@ -190,6 +190,9 @@ button { font-family: inherit; cursor: pointer; }
 .ucard-bar i { display: block; height: 100%; background: var(--ally); }
 .ucard-acts { display: flex; gap: 5px; flex-wrap: wrap; }
 .ucard-acts .btn { flex: 1 1 auto; font-size: 11px; padding: 5px 6px; min-height: 28px; box-shadow: 0 1px 0 var(--ink); }
+.ucard-career { font-size: 9.5px; color: var(--ink3); margin-top: 5px; }
+.ucard-career b { color: var(--ink2); font-variant-numeric: tabular-nums; }
+.mvp-pip { color: var(--gold); font-weight: 900; }
 .ucard-cost { font-size: 9px; color: var(--ink3); margin-left: auto; align-self: center; }
 
 .army-upg { margin-top: 14px; }
@@ -3768,6 +3771,7 @@ window.BS = window.BS || {};
         '<button class="btn" data-act="swap" data-i="' + i + '">병종</button>' +
         (u.general || App.save.units.length <= 3 ? '' : '<button class="btn" data-act="dismiss" data-i="' + i + '">해산</button>') +
         '</div>' +
+        (u.career && u.career.battles ? '<div class="ucard-career">통산 격파 <b>' + fmt(u.career.kills) + '</b> · 패주 기여 <b>' + u.career.routed + '</b> · 가한 피해 <b>' + fmt(u.career.dmg) + '</b>' + (u.career.mvp ? ' · <span class="mvp-pip">MVP ' + u.career.mvp + '</span>' : '') + '</div>' : '') +
         '<div class="ucard-cost">' + T.ko + ' · ' + T.desc + '</div>' +
         '</div>';
     });
@@ -4324,6 +4328,15 @@ window.BS = window.BS || {};
         var i = 0;
         App.save.units.forEach(function (u) {
           var eu = eng.units.filter(function (x) { return x.side === 0; })[i];
+          var rec = r.units ? r.units[i] : null;
+          if (rec) {
+            u.career = u.career || { kills: 0, routed: 0, dmg: 0, battles: 0, mvp: 0 };
+            u.career.kills += rec.kills;
+            u.career.routed += rec.routed;
+            u.career.dmg += rec.dmg;
+            u.career.battles += 1;
+            if (r.mvp && r.mvp.name === rec.name) u.career.mvp += 1;
+          }
           if (eu) {
             var ratio = eu.alive / Math.max(1, eu.startN);
             var before = u.n;

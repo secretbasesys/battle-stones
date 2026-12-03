@@ -282,6 +282,7 @@ window.BS = window.BS || {};
         '<button class="btn" data-act="swap" data-i="' + i + '">병종</button>' +
         (u.general || App.save.units.length <= 3 ? '' : '<button class="btn" data-act="dismiss" data-i="' + i + '">해산</button>') +
         '</div>' +
+        (u.career && u.career.battles ? '<div class="ucard-career">통산 격파 <b>' + fmt(u.career.kills) + '</b> · 패주 기여 <b>' + u.career.routed + '</b> · 가한 피해 <b>' + fmt(u.career.dmg) + '</b>' + (u.career.mvp ? ' · <span class="mvp-pip">MVP ' + u.career.mvp + '</span>' : '') + '</div>' : '') +
         '<div class="ucard-cost">' + T.ko + ' · ' + T.desc + '</div>' +
         '</div>';
     });
@@ -838,6 +839,15 @@ window.BS = window.BS || {};
         var i = 0;
         App.save.units.forEach(function (u) {
           var eu = eng.units.filter(function (x) { return x.side === 0; })[i];
+          var rec = r.units ? r.units[i] : null;
+          if (rec) {
+            u.career = u.career || { kills: 0, routed: 0, dmg: 0, battles: 0, mvp: 0 };
+            u.career.kills += rec.kills;
+            u.career.routed += rec.routed;
+            u.career.dmg += rec.dmg;
+            u.career.battles += 1;
+            if (r.mvp && r.mvp.name === rec.name) u.career.mvp += 1;
+          }
           if (eu) {
             var ratio = eu.alive / Math.max(1, eu.startN);
             var before = u.n;

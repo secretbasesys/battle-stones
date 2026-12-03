@@ -182,6 +182,9 @@ button { font-family: inherit; cursor: pointer; }
 .ucard-bar i { display: block; height: 100%; background: var(--ally); }
 .ucard-acts { display: flex; gap: 5px; flex-wrap: wrap; }
 .ucard-acts .btn { flex: 1 1 auto; font-size: 11px; padding: 5px 6px; min-height: 28px; box-shadow: 0 1px 0 var(--ink); }
+.ucard-career { font-size: 9.5px; color: var(--ink3); margin-top: 5px; }
+.ucard-career b { color: var(--ink2); font-variant-numeric: tabular-nums; }
+.mvp-pip { color: var(--gold); font-weight: 900; }
 .ucard-cost { font-size: 9px; color: var(--ink3); margin-left: auto; align-self: center; }
 
 .army-upg { margin-top: 14px; }
