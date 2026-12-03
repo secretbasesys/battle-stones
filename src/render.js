@@ -706,17 +706,20 @@ window.BS = window.BS || {};
       // shadow
       g.fillStyle = 'rgba(20,20,10,.2)';
       g.fillRect(Math.round(p.x) - 1, Math.round(p.y), 2, 1);
-      // shaft
+      // shaft (pointing along its current arc direction)
       var dx = (p.x1 - p.x0), dy = (p.y1 - p.y0);
       var len = Math.sqrt(dx * dx + dy * dy) || 1;
       var ux = dx / len, uy = dy / len;
-      var tail = 7;
-      var sx = p.x - ux * tail, sy = p.y - p.h * 0.15 - uy * tail;
-      g.strokeStyle = p.side === 0 ? '#f3ecd2' : '#f0d9c8';
-      g.lineWidth = 1.4;
-      g.beginPath(); g.moveTo(sx, sy); g.lineTo(p.x, p.y - p.h); g.stroke();
-      g.fillStyle = '#7c6a4a';
-      g.fillRect(Math.round(p.x) - 1, Math.round(p.y - p.h) - 1, 2, 2);
+      var tail = 9;
+      var sy = p.y - p.h;
+      var sx = p.x - ux * tail, sy2 = sy - uy * tail * p.h / Math.max(1, len);
+      g.strokeStyle = p.side === 0 ? '#fff8e0' : '#ffeede';
+      g.lineWidth = 1.6;
+      g.beginPath(); g.moveTo(sx, sy2); g.lineTo(p.x, sy); g.stroke();
+      g.fillStyle = '#8a7350';
+      g.fillRect(Math.round(p.x) - 1, Math.round(sy) - 1, 2, 2);
+      g.fillStyle = 'rgba(255,255,255,.5)';
+      g.fillRect(Math.round(p.x) - 1, Math.round(sy) + 1, 1, 1);
     }
     g.restore();
   };

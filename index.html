@@ -382,6 +382,16 @@ button { font-family: inherit; cursor: pointer; }
   .hud-log { height: 40px; }
   .sheet { padding: 20px 22px; }
 }
+@media (max-height: 720px) and (max-width: 759px) {
+  .hud-log { height: 24px; }
+  .log-line { font-size: 10px; }
+  .hcard { width: 60px; padding: 3px 4px 4px; }
+  .hcard-n { font-size: 13px; }
+  .hud-deploy .btn-sm, .dep-row .btn { font-size: 10px; padding: 5px 2px; min-height: 26px; }
+  .hud-deploy .btn-wide { min-height: 40px; padding: 8px; }
+  .hud-cmds .btn { min-height: 34px; padding: 6px 4px; }
+  .abtn { width: 42px; height: 38px; }
+}
 @media (max-height: 560px) {
   .hud-log { height: 22px; }
   .hcard { width: 62px; }
@@ -410,7 +420,7 @@ button { font-family: inherit; cursor: pointer; }
       </div>
       <div class="title-foot">
         <button class="chip-btn" data-act="sound" id="soundBtn">소리 켬</button>
-        <span class="ver">v1.1</span>
+        <span class="ver">v1.2</span>
       </div>
     </div>
   </section>
@@ -483,6 +493,11 @@ button { font-family: inherit; cursor: pointer; }
           <button class="btn btn-ghost btn-sm" data-act="face-left">◀ 좌향</button>
           <button class="btn btn-ghost btn-sm" data-act="face-up">▲ 정면</button>
           <button class="btn btn-ghost btn-sm" data-act="face-right">우향 ▶</button>
+        </div>
+        <div class="dep-row">
+          <button class="btn btn-ghost btn-sm" data-act="form-wide">넓은 진형</button>
+          <button class="btn btn-ghost btn-sm" data-act="form-normal">표준</button>
+          <button class="btn btn-ghost btn-sm" data-act="form-deep">깊은 진형</button>
         </div>
         <button class="btn btn-seal btn-wide" data-act="start-battle">전투 개시</button>
       </div>
@@ -581,7 +596,7 @@ window.BS = window.BS || {};
       key: 'arch', ko: '궁수', en: 'ARCHERS', icon: 'bow',
       hp: 33, atk: 3.2, rate: 1.5, speed: 60, mass: 0.85, armor: 0.05,
       morale: 58, desc: '멀리서 사기를 깎는다. 근접전에는 약하다.',
-      ranged: { range: 258, cd: 4.3, dmg: 6.4, shots: 13 }
+      ranged: { range: 258, cd: 4.4, dmg: 4.8, shots: 11 }
     },
     cav: {
       key: 'cav', ko: '기병', en: 'CAVALRY', icon: 'horse',
@@ -607,10 +622,10 @@ window.BS = window.BS || {};
     moraleRegen: 2.4,
     moraleGeneral: 0.9,
     moraleElev: 1.1,
-    moraleRoutPanic: 6.5,
-    moraleRoutDrift: 1.0,
+    moraleRoutPanic: 4.6,
+    moraleRoutDrift: 0.75,
     chargeImpact: 0.75,
-    volleyMorale: 0.34,
+    volleyMorale: 0.24,
     timeLimit: 300
   };
 
@@ -631,7 +646,7 @@ window.BS = window.BS || {};
   };
 
   BS.UPGRADES = [
-    { key: 'ranks', ko: '편제 확장', desc: '부대 편성 슬롯 +1 (최대 4회)', max: 4, cost: [170, 240, 320, 420], icon: 'flag' },
+    { key: 'ranks', ko: '편제 확장', desc: '부대 편성 슬롯 +1 (최대 4회)', max: 4, cost: [140, 200, 260, 340], icon: 'flag' },
     { key: 'banner', ko: '군기', desc: '모든 부대의 최대 사기 +5', max: 3, cost: [120, 190, 280], icon: 'banner' },
     { key: 'forge', ko: '대장간', desc: '모든 부대의 공격력 +7%', max: 3, cost: [130, 200, 290], icon: 'anvil' },
     { key: 'armor', ko: '갑옷공방', desc: '모든 부대의 체력 +8%', max: 3, cost: [130, 200, 290], icon: 'shield' },
@@ -652,7 +667,7 @@ window.BS = window.BS || {};
       objective: { kind: 'rout' },
       brief: '적 군단이 평원에 진을 쳤다. 정면을 창병으로 막고 보병으로 밀어붙여라.',
       tip: '부대를 탭해 고르고, 적 부대를 탭하면 돌격한다.',
-      gold: 130,
+      gold: 250,
       allies: [
         { t: 'inf', n: 12, name: '보병 1', u: 0.34, v: 0.84 },
         { t: 'inf', n: 12, name: '보병 2', u: 0.50, v: 0.86 },
@@ -682,7 +697,7 @@ window.BS = window.BS || {};
       objective: { kind: 'rout' },
       brief: '붉은 강을 사이에 두고 두 개의 다리만 남았다. 다리를 지키는 적 궁수를 먼저 흔들어라.',
       tip: '강물은 건널 수 없다. 다리를 통해야 한다.',
-      gold: 155,
+      gold: 215,
       allies: [
         { t: 'inf', n: 12, name: '보병 1', u: 0.22, v: 0.82 },
         { t: 'inf', n: 12, name: '보병 2', u: 0.50, v: 0.86 },
@@ -714,7 +729,7 @@ window.BS = window.BS || {};
       objective: { kind: 'rout' },
       brief: '안개가 낀 숲. 숲에 숨은 적이 가까이 와야 보인다. 척후 없이 들어가면 측면을 얻어맞는다.',
       tip: '숲 속 부대는 가까이 가야 모습이 드러난다.',
-      gold: 180,
+      gold: 250,
       allies: [
         { t: 'inf', n: 12, name: '보병 1', u: 0.28, v: 0.86 },
         { t: 'inf', n: 12, name: '보병 2', u: 0.44, v: 0.88 },
@@ -738,7 +753,7 @@ window.BS = window.BS || {};
       paths: [{ w: 0.07, color: '#b3a077', pts: [[0.5, 1.03], [0.5, 0.55], [0.5, 0.33]] }],
       walls: [{ x0: 0.02, x1: 0.40, y0: 0.255, y1: 0.305, kind: 'wall' },
       { x0: 0.60, x1: 0.98, y0: 0.255, y1: 0.305, kind: 'wall' },
-      { x0: 0.40, x1: 0.60, y0: 0.255, y1: 0.305, kind: 'gate', hp: 620 }],
+      { x0: 0.40, x1: 0.60, y0: 0.255, y1: 0.305, kind: 'gate', hp: 480 }],
       towers: [{ x: 0.33, y: 0.24 }, { x: 0.67, y: 0.24 }],
       forests: [{ x: 0.08, y: 0.16, r: 0.06, n: 6 }, { x: 0.90, y: 0.66, r: 0.07, n: 7 }, { x: 0.10, y: 0.72, r: 0.06, n: 6 }],
       hills: [],
@@ -747,7 +762,7 @@ window.BS = window.BS || {};
       objective: { kind: 'breach', text: '성문을 부수고 수비대를 무너뜨려라' },
       brief: '철벽 성문이 길을 막는다. 성문을 부수지 않으면 성 안의 적을 건드릴 수 없다.',
       tip: '성문 앞에서 부대를 탭하면 성문을 공격한다.',
-      gold: 210,
+      gold: 290,
       allies: [
         { t: 'inf', n: 14, name: '보병 1', u: 0.30, v: 0.82 },
         { t: 'inf', n: 14, name: '보병 2', u: 0.46, v: 0.86 },
@@ -757,11 +772,11 @@ window.BS = window.BS || {};
         { t: 'guard', n: 8, name: '장군', u: 0.40, v: 0.97, general: true }
       ],
       enemies: [
-        { t: 'arch', n: 12, name: '성벽 궁수', u: 0.30, v: 0.225 },
-        { t: 'arch', n: 12, name: '성벽 궁수', u: 0.70, v: 0.225 },
-        { t: 'inf', n: 14, name: '문지기', u: 0.50, v: 0.195 },
-        { t: 'spear', n: 14, name: '성문 창병', u: 0.36, v: 0.175 },
-        { t: 'spear', n: 14, name: '성문 창병', u: 0.64, v: 0.175 },
+        { t: 'arch', n: 10, name: '성벽 궁수', u: 0.30, v: 0.225 },
+        { t: 'arch', n: 10, name: '성벽 궁수', u: 0.70, v: 0.225 },
+        { t: 'inf', n: 12, name: '문지기', u: 0.50, v: 0.195 },
+        { t: 'spear', n: 12, name: '성문 창병', u: 0.36, v: 0.175 },
+        { t: 'spear', n: 12, name: '성문 창병', u: 0.64, v: 0.175 },
         { t: 'guard', n: 8, name: '성주', u: 0.50, v: 0.075, general: true }
       ]
     },
@@ -776,7 +791,7 @@ window.BS = window.BS || {};
       objective: { kind: 'hold', secs: 45, x: 0.50, y: 0.30, r: 0.17, text: '고지를 45초간 사수하라' },
       brief: '잿빛 언덕을 적이 차지했다. 높은 자리의 적은 사기가 단단하고 화살이 더 멀리 날아간다.',
       tip: '고지 중앙을 45초 지켜라. 고지에 선 부대는 공격·사기 보너스를 받는다.',
-      gold: 240,
+      gold: 330,
       allies: [
         { t: 'inf', n: 14, name: '보병 1', u: 0.26, v: 0.84 },
         { t: 'inf', n: 14, name: '보병 2', u: 0.42, v: 0.88 },
@@ -787,10 +802,10 @@ window.BS = window.BS || {};
         { t: 'guard', n: 8, name: '장군', u: 0.50, v: 0.97, general: true }
       ],
       enemies: [
-        { t: 'inf', n: 14, name: '언덕 수비병', u: 0.38, v: 0.34 },
-        { t: 'inf', n: 14, name: '언덕 수비병', u: 0.58, v: 0.34 },
-        { t: 'arch', n: 12, name: '고지 궁수', u: 0.48, v: 0.22 },
-        { t: 'spear', n: 14, name: '잿빛 창병', u: 0.30, v: 0.24 },
+        { t: 'inf', n: 12, name: '언덕 수비병', u: 0.38, v: 0.34 },
+        { t: 'inf', n: 12, name: '언덕 수비병', u: 0.58, v: 0.34 },
+        { t: 'arch', n: 10, name: '고지 궁수', u: 0.48, v: 0.22 },
+        { t: 'spear', n: 12, name: '잿빛 창병', u: 0.30, v: 0.24 },
         { t: 'cav', n: 12, name: '재 기병', u: 0.80, v: 0.18 },
         { t: 'cav', n: 12, name: '재 기병', u: 0.16, v: 0.44 },
         { t: 'guard', n: 8, name: '고지 장군', u: 0.50, v: 0.12, general: true }
@@ -806,7 +821,7 @@ window.BS = window.BS || {};
       objective: { kind: 'rout' },
       brief: '패주하는 적을 수렁에서 끝내라. 진창은 모두를 느리게 하고 기병의 돌격을 죽인다.',
       tip: '수렁에서는 이동이 느려지고 기병 돌격이 약해진다.',
-      gold: 270,
+      gold: 375,
       allies: [
         { t: 'inf', n: 16, name: '보병 1', u: 0.24, v: 0.86 },
         { t: 'inf', n: 16, name: '보병 2', u: 0.42, v: 0.90 },
@@ -834,7 +849,7 @@ window.BS = window.BS || {};
       objective: { kind: 'rout' },
       brief: '좁은 협곡에 적이 길을 막았다. 측면으로 돌 수 없으니 정면을 뚫는 수밖에 없다.',
       tip: '협곡에서는 기병의 측면 기동이 막힌다.',
-      gold: 300,
+      gold: 580,
       allies: [
         { t: 'inf', n: 16, name: '보병 1', u: 0.40, v: 0.86 },
         { t: 'inf', n: 16, name: '보병 2', u: 0.50, v: 0.90 },
@@ -864,7 +879,7 @@ window.BS = window.BS || {};
       objective: { kind: 'rout' },
       brief: '적의 본대가 전장에 나섰다. 8개 부대, 150명. 모두를 무너뜨리면 전쟁이 끝난다.',
       tip: '사기가 가장 약한 적 궁수부터 무너뜨려 연쇄 붕괴를 만들어라.',
-      gold: 420,
+      gold: 580,
       allies: [
         { t: 'inf', n: 22, name: '보병 1', u: 0.28, v: 0.84 },
         { t: 'inf', n: 22, name: '보병 2', u: 0.42, v: 0.88 },
@@ -1044,9 +1059,10 @@ window.BS = window.BS || {};
   };
 
   BS.Engine.prototype.computeFormation = function (u, n) {
-    var cols = Math.max(1, Math.min(n, Math.ceil(Math.sqrt(n * 1.7))));
-    if (u.type.key === 'arch') cols = Math.max(1, Math.ceil(n / 2.35));
-    if (u.type.key === 'cav') cols = Math.max(1, Math.min(n, Math.ceil(n / 2)));
+    var widthMul = u.widthMode === 1 ? 1.55 : u.widthMode === 2 ? 0.68 : 1;
+    var cols = Math.max(1, Math.min(n, Math.ceil(Math.sqrt(n * 1.7 * widthMul))));
+    if (u.type.key === 'arch') cols = Math.max(1, Math.ceil(n / 2.35 * (widthMul)));
+    if (u.type.key === 'cav') cols = Math.max(1, Math.min(n, Math.ceil(n / 2 * widthMul)));
     var rows = Math.ceil(n / cols);
     u.cols = cols; u.rows = rows;
     var base = this.D * 1.34;
@@ -1393,7 +1409,7 @@ window.BS = window.BS || {};
         var b = us[j];
         if (b.dead || b.side !== a.side) continue;
         var dx = b.x - a.x, dy = b.y - a.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
-        var minD = (a.radius + b.radius) * (b.side === a.side ? 0.92 : 0.72);
+        var minD = (a.radius + b.radius) * (b.side === a.side ? 0.92 : 0.88);
         if (d < minD) {
           var push = (minD - d) * 0.5 * Math.min(1, dt * 10);
           a.x -= dx / d * push; a.y -= dy / d * push;
@@ -1683,7 +1699,7 @@ window.BS = window.BS || {};
     }
 
     // combat momentum
-    if (u.killAcc > u.lossAcc * 1.15 && u.killAcc > 8) m += 0.9;
+    if (u.killAcc > u.lossAcc * 1.15 && u.killAcc > 8) m += 1.3;
     else if (u.lossAcc > u.killAcc * 1.3 && u.lossAcc > 8) m -= 0.7;
     u.killAcc *= 0.6; u.lossAcc *= 0.6;
 
@@ -1799,13 +1815,20 @@ window.BS = window.BS || {};
     }
   };
   BS.Engine.prototype.floater = function (x, y, text, color) {
-    this.effects.push({ t: 'text', x: x, y: y, text: text, color: color || '#fff', life: 1.5, max: 1.5 });
+    var off = 0;
+    for (var i = 0; i < this.effects.length; i++) {
+      var e = this.effects[i];
+      if (e.t === 'text' && Math.abs(e.x - x) < 70 && Math.abs(e.y - y) < 26) off += 15;
+    }
+    this.effects.push({ t: 'text', x: x, y: y - off, text: text, color: color || '#fff', life: 1.4, max: 1.4 });
   };
   BS.Engine.prototype.ring = function (x, y, color, r) {
     this.effects.push({ t: 'ring', x: x, y: y, color: color, life: 0.6, max: 0.6, r: r || 26 });
   };
 
   BS.Engine.prototype.commentary = function (text, kind, unit) {
+    var last = this.comments[this.comments.length - 1];
+    if (last && last.text === text && this.t - last.t < 4) return;
     this.comments.push({ text: text, kind: kind || 'sys', t: this.t, unit: unit ? unit.id : -1 });
     if (this.comments.length > 30) this.comments.shift();
   };
@@ -1837,8 +1860,8 @@ window.BS = window.BS || {};
     }
     if (obj.kind === 'hold' && this.holdT >= (obj.secs || 45)) return this.finish(true, '고지 사수 성공');
     var gateLock = obj.kind === 'breach' && this.gate && !this.gate.broken;
-    if (e.units === 0 || e.men === 0) return this.finish(true, '적군 전멸');
-    if (a.units === 0 || a.men === 0) return this.finish(false, '아군 전멸');
+    if (e.units === 0 || e.men === 0) return this.finish(true, e.men === 0 ? '적군 전멸' : '적군 붕괴');
+    if (a.units === 0 || a.men === 0) return this.finish(false, a.men === 0 ? '아군 전멸' : '아군 붕괴');
     if (!gateLock && e.men < this.startStrength(1) * 0.12 && e.men <= a.men) return this.finish(true, '적군 붕괴');
     if (this.t >= this.timeLimit) {
       var ar = a.men / Math.max(1, this.startStrength(0));
@@ -1906,6 +1929,12 @@ window.BS = window.BS || {};
   };
 
   /* gate attack helper used by UI */
+  BS.Engine.prototype.setWidth = function (u, mode) {
+    if (!u || u.dead) return;
+    u.widthMode = mode;
+    this.computeFormation(u, u.startN);
+  };
+
   BS.Engine.prototype.attackGate = function (u) {
     if (!this.gate || this.gate.broken) return;
     this.order(u, 'move', this.gate.x0 * this.W + (this.gate.x1 - this.gate.x0) * this.W * 0.5,
@@ -2652,17 +2681,20 @@ window.BS = window.BS || {};
       // shadow
       g.fillStyle = 'rgba(20,20,10,.2)';
       g.fillRect(Math.round(p.x) - 1, Math.round(p.y), 2, 1);
-      // shaft
+      // shaft (pointing along its current arc direction)
       var dx = (p.x1 - p.x0), dy = (p.y1 - p.y0);
       var len = Math.sqrt(dx * dx + dy * dy) || 1;
       var ux = dx / len, uy = dy / len;
-      var tail = 7;
-      var sx = p.x - ux * tail, sy = p.y - p.h * 0.15 - uy * tail;
-      g.strokeStyle = p.side === 0 ? '#f3ecd2' : '#f0d9c8';
-      g.lineWidth = 1.4;
-      g.beginPath(); g.moveTo(sx, sy); g.lineTo(p.x, p.y - p.h); g.stroke();
-      g.fillStyle = '#7c6a4a';
-      g.fillRect(Math.round(p.x) - 1, Math.round(p.y - p.h) - 1, 2, 2);
+      var tail = 9;
+      var sy = p.y - p.h;
+      var sx = p.x - ux * tail, sy2 = sy - uy * tail * p.h / Math.max(1, len);
+      g.strokeStyle = p.side === 0 ? '#fff8e0' : '#ffeede';
+      g.lineWidth = 1.6;
+      g.beginPath(); g.moveTo(sx, sy2); g.lineTo(p.x, sy); g.stroke();
+      g.fillStyle = '#8a7350';
+      g.fillRect(Math.round(p.x) - 1, Math.round(sy) - 1, 2, 2);
+      g.fillStyle = 'rgba(255,255,255,.5)';
+      g.fillRect(Math.round(p.x) - 1, Math.round(sy) + 1, 1, 1);
     }
     g.restore();
   };
@@ -2926,7 +2958,7 @@ window.BS = window.BS || {};
   /* ---------------- save ---------------- */
   function freshSave() {
     return {
-      gold: 160, progress: 0, cleared: [], upgrades: { ranks: 1 },
+      gold: 180, progress: 0, cleared: [], upgrades: { ranks: 1 },
       units: [
         { t: 'inf', n: 12, maxN: 12, level: 0, name: '1 보병대' },
         { t: 'inf', n: 12, maxN: 12, level: 0, name: '2 보병대' },
@@ -3232,10 +3264,10 @@ window.BS = window.BS || {};
         u.y = y * H;
       });
     };
-    place(front, 0.745, 0.20, 0.80);
-    place(back, 0.845, 0.30, 0.70);
-    place(flank, 0.80, 0.08, 0.92);
-    gen.forEach(function (u) { u.x = 0.5 * W; u.y = 0.90 * H; });
+    place(front, 0.725, 0.20, 0.80);
+    place(back, 0.815, 0.30, 0.70);
+    place(flank, 0.775, 0.08, 0.92);
+    gen.forEach(function (u) { u.x = 0.5 * W; u.y = 0.865 * H; });
     units.forEach(function (u) {
       u.order = null; u.facing = 0; u.state = 'idle';
     });
@@ -3246,6 +3278,9 @@ window.BS = window.BS || {};
     App.engine = null;
     App.battleInfo = { field: field, idx: fieldIdx, custom: !!customUnits };
     show('battle');
+    $('#deployBar').classList.add('on');
+    $('#abilities').classList.remove('on');
+    $('#cmds').style.display = 'none';
     var stage = $('#stage');
     var W = stage.clientWidth, H = stage.clientHeight;
     if (W < 20 || H < 20) {
@@ -3273,9 +3308,6 @@ window.BS = window.BS || {};
     if (!App.renderer) App.renderer = new BS.Renderer($('#cv'));
     App.renderer.layout(W, H, field);
     eng.resize(W, H);
-    $('#deployBar').classList.add('on');
-    $('#abilities').classList.remove('on');
-    $('#cmds').style.display = 'none';
     $('#objText').textContent = field.name + ' · ' + objectiveLabel(field);
     $('#objSub').textContent = '아군 배치 단계 · 부대를 끌어 옮기세요';
     buildCards();
@@ -3393,7 +3425,9 @@ window.BS = window.BS || {};
     if (el.dataset.sig !== sig) {
       el.dataset.sig = sig;
       el.innerHTML = logs.map(function (c) {
-        return '<div class="log-line ' + c.kind + '">' + (c.t ? Math.floor(c.t / 60) + ':' + ('0' + Math.floor(c.t % 60)).slice(-2) + ' ' : '') + c.text + '</div>';
+        var ct = Math.max(0, c.t || 0);
+        var ts = c.t > 0.5 ? Math.floor(ct / 60) + ':' + ('0' + Math.floor(ct % 60)).slice(-2) + ' ' : '';
+        return '<div class="log-line ' + c.kind + '">' + ts + c.text + '</div>';
       }).join('');
     }
     updateCards();
@@ -3589,6 +3623,7 @@ window.BS = window.BS || {};
     $('#deployBar').classList.remove('on');
     $('#abilities').classList.add('on');
     $('#cmds').style.display = '';
+    setTimeout(resize, 0);
     $('#objSub').textContent = objectiveLabel(App.battleInfo.field) + ' · ' + (App.battleInfo.field.tip || '');
     buildCmds();
     showHint('부대를 탭해 지휘 · 적 부대를 탭하면 돌격', 3200);
@@ -3768,6 +3803,9 @@ window.BS = window.BS || {};
       case 'face-left': setFacing(-0.7); break;
       case 'face-up': setFacing(0); break;
       case 'face-right': setFacing(0.7); break;
+      case 'form-wide': setWidth(1); break;
+      case 'form-normal': setWidth(0); break;
+      case 'form-deep': setWidth(2); break;
       case 'cmd-charge': cmdCharge(); break;
       case 'cmd-volley': cmdVolley(); break;
       case 'cmd-hold': cmdHold(); break;
@@ -3803,6 +3841,15 @@ window.BS = window.BS || {};
     if (!eng) return;
     var list = App.selected && App.selected.side === 0 ? [App.selected] : eng.units.filter(function (u) { return u.side === 0; });
     list.forEach(function (u) { u.facing = a; });
+  }
+
+  function setWidth(mode) {
+    var eng = App.engine;
+    if (!eng) return;
+    var list = App.selected && App.selected.side === 0 ? [App.selected] : eng.units.filter(function (u) { return u.side === 0; });
+    list.forEach(function (u) { eng.setWidth(u, mode); });
+    App.audio.click();
+    buildCards();
   }
 
   function nearestEnemyTo(u) {

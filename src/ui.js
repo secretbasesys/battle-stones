@@ -25,7 +25,7 @@ window.BS = window.BS || {};
   /* ---------------- save ---------------- */
   function freshSave() {
     return {
-      gold: 160, progress: 0, cleared: [], upgrades: { ranks: 1 },
+      gold: 180, progress: 0, cleared: [], upgrades: { ranks: 1 },
       units: [
         { t: 'inf', n: 12, maxN: 12, level: 0, name: '1 보병대' },
         { t: 'inf', n: 12, maxN: 12, level: 0, name: '2 보병대' },
@@ -331,10 +331,10 @@ window.BS = window.BS || {};
         u.y = y * H;
       });
     };
-    place(front, 0.745, 0.20, 0.80);
-    place(back, 0.845, 0.30, 0.70);
-    place(flank, 0.80, 0.08, 0.92);
-    gen.forEach(function (u) { u.x = 0.5 * W; u.y = 0.90 * H; });
+    place(front, 0.725, 0.20, 0.80);
+    place(back, 0.815, 0.30, 0.70);
+    place(flank, 0.775, 0.08, 0.92);
+    gen.forEach(function (u) { u.x = 0.5 * W; u.y = 0.865 * H; });
     units.forEach(function (u) {
       u.order = null; u.facing = 0; u.state = 'idle';
     });
@@ -345,6 +345,9 @@ window.BS = window.BS || {};
     App.engine = null;
     App.battleInfo = { field: field, idx: fieldIdx, custom: !!customUnits };
     show('battle');
+    $('#deployBar').classList.add('on');
+    $('#abilities').classList.remove('on');
+    $('#cmds').style.display = 'none';
     var stage = $('#stage');
     var W = stage.clientWidth, H = stage.clientHeight;
     if (W < 20 || H < 20) {
@@ -372,9 +375,6 @@ window.BS = window.BS || {};
     if (!App.renderer) App.renderer = new BS.Renderer($('#cv'));
     App.renderer.layout(W, H, field);
     eng.resize(W, H);
-    $('#deployBar').classList.add('on');
-    $('#abilities').classList.remove('on');
-    $('#cmds').style.display = 'none';
     $('#objText').textContent = field.name + ' · ' + objectiveLabel(field);
     $('#objSub').textContent = '아군 배치 단계 · 부대를 끌어 옮기세요';
     buildCards();
@@ -492,7 +492,9 @@ window.BS = window.BS || {};
     if (el.dataset.sig !== sig) {
       el.dataset.sig = sig;
       el.innerHTML = logs.map(function (c) {
-        return '<div class="log-line ' + c.kind + '">' + (c.t ? Math.floor(c.t / 60) + ':' + ('0' + Math.floor(c.t % 60)).slice(-2) + ' ' : '') + c.text + '</div>';
+        var ct = Math.max(0, c.t || 0);
+        var ts = c.t > 0.5 ? Math.floor(ct / 60) + ':' + ('0' + Math.floor(ct % 60)).slice(-2) + ' ' : '';
+        return '<div class="log-line ' + c.kind + '">' + ts + c.text + '</div>';
       }).join('');
     }
     updateCards();
@@ -688,6 +690,7 @@ window.BS = window.BS || {};
     $('#deployBar').classList.remove('on');
     $('#abilities').classList.add('on');
     $('#cmds').style.display = '';
+    setTimeout(resize, 0);
     $('#objSub').textContent = objectiveLabel(App.battleInfo.field) + ' · ' + (App.battleInfo.field.tip || '');
     buildCmds();
     showHint('부대를 탭해 지휘 · 적 부대를 탭하면 돌격', 3200);
@@ -867,6 +870,9 @@ window.BS = window.BS || {};
       case 'face-left': setFacing(-0.7); break;
       case 'face-up': setFacing(0); break;
       case 'face-right': setFacing(0.7); break;
+      case 'form-wide': setWidth(1); break;
+      case 'form-normal': setWidth(0); break;
+      case 'form-deep': setWidth(2); break;
       case 'cmd-charge': cmdCharge(); break;
       case 'cmd-volley': cmdVolley(); break;
       case 'cmd-hold': cmdHold(); break;
@@ -902,6 +908,15 @@ window.BS = window.BS || {};
     if (!eng) return;
     var list = App.selected && App.selected.side === 0 ? [App.selected] : eng.units.filter(function (u) { return u.side === 0; });
     list.forEach(function (u) { u.facing = a; });
+  }
+
+  function setWidth(mode) {
+    var eng = App.engine;
+    if (!eng) return;
+    var list = App.selected && App.selected.side === 0 ? [App.selected] : eng.units.filter(function (u) { return u.side === 0; });
+    list.forEach(function (u) { eng.setWidth(u, mode); });
+    App.audio.click();
+    buildCards();
   }
 
   function nearestEnemyTo(u) {

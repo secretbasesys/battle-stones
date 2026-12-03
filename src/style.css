@@ -374,6 +374,16 @@ button { font-family: inherit; cursor: pointer; }
   .hud-log { height: 40px; }
   .sheet { padding: 20px 22px; }
 }
+@media (max-height: 720px) and (max-width: 759px) {
+  .hud-log { height: 24px; }
+  .log-line { font-size: 10px; }
+  .hcard { width: 60px; padding: 3px 4px 4px; }
+  .hcard-n { font-size: 13px; }
+  .hud-deploy .btn-sm, .dep-row .btn { font-size: 10px; padding: 5px 2px; min-height: 26px; }
+  .hud-deploy .btn-wide { min-height: 40px; padding: 8px; }
+  .hud-cmds .btn { min-height: 34px; padding: 6px 4px; }
+  .abtn { width: 42px; height: 38px; }
+}
 @media (max-height: 560px) {
   .hud-log { height: 22px; }
   .hcard { width: 62px; }

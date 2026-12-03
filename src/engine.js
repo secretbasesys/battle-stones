@@ -125,9 +125,10 @@ window.BS = window.BS || {};
   };
 
   BS.Engine.prototype.computeFormation = function (u, n) {
-    var cols = Math.max(1, Math.min(n, Math.ceil(Math.sqrt(n * 1.7))));
-    if (u.type.key === 'arch') cols = Math.max(1, Math.ceil(n / 2.35));
-    if (u.type.key === 'cav') cols = Math.max(1, Math.min(n, Math.ceil(n / 2)));
+    var widthMul = u.widthMode === 1 ? 1.55 : u.widthMode === 2 ? 0.68 : 1;
+    var cols = Math.max(1, Math.min(n, Math.ceil(Math.sqrt(n * 1.7 * widthMul))));
+    if (u.type.key === 'arch') cols = Math.max(1, Math.ceil(n / 2.35 * (widthMul)));
+    if (u.type.key === 'cav') cols = Math.max(1, Math.min(n, Math.ceil(n / 2 * widthMul)));
     var rows = Math.ceil(n / cols);
     u.cols = cols; u.rows = rows;
     var base = this.D * 1.34;
@@ -474,7 +475,7 @@ window.BS = window.BS || {};
         var b = us[j];
         if (b.dead || b.side !== a.side) continue;
         var dx = b.x - a.x, dy = b.y - a.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
-        var minD = (a.radius + b.radius) * (b.side === a.side ? 0.92 : 0.72);
+        var minD = (a.radius + b.radius) * (b.side === a.side ? 0.92 : 0.88);
         if (d < minD) {
           var push = (minD - d) * 0.5 * Math.min(1, dt * 10);
           a.x -= dx / d * push; a.y -= dy / d * push;
@@ -764,7 +765,7 @@ window.BS = window.BS || {};
     }
 
     // combat momentum
-    if (u.killAcc > u.lossAcc * 1.15 && u.killAcc > 8) m += 0.9;
+    if (u.killAcc > u.lossAcc * 1.15 && u.killAcc > 8) m += 1.3;
     else if (u.lossAcc > u.killAcc * 1.3 && u.lossAcc > 8) m -= 0.7;
     u.killAcc *= 0.6; u.lossAcc *= 0.6;
 
@@ -880,13 +881,20 @@ window.BS = window.BS || {};
     }
   };
   BS.Engine.prototype.floater = function (x, y, text, color) {
-    this.effects.push({ t: 'text', x: x, y: y, text: text, color: color || '#fff', life: 1.5, max: 1.5 });
+    var off = 0;
+    for (var i = 0; i < this.effects.length; i++) {
+      var e = this.effects[i];
+      if (e.t === 'text' && Math.abs(e.x - x) < 70 && Math.abs(e.y - y) < 26) off += 15;
+    }
+    this.effects.push({ t: 'text', x: x, y: y - off, text: text, color: color || '#fff', life: 1.4, max: 1.4 });
   };
   BS.Engine.prototype.ring = function (x, y, color, r) {
     this.effects.push({ t: 'ring', x: x, y: y, color: color, life: 0.6, max: 0.6, r: r || 26 });
   };
 
   BS.Engine.prototype.commentary = function (text, kind, unit) {
+    var last = this.comments[this.comments.length - 1];
+    if (last && last.text === text && this.t - last.t < 4) return;
     this.comments.push({ text: text, kind: kind || 'sys', t: this.t, unit: unit ? unit.id : -1 });
     if (this.comments.length > 30) this.comments.shift();
   };
@@ -918,8 +926,8 @@ window.BS = window.BS || {};
     }
     if (obj.kind === 'hold' && this.holdT >= (obj.secs || 45)) return this.finish(true, '고지 사수 성공');
     var gateLock = obj.kind === 'breach' && this.gate && !this.gate.broken;
-    if (e.units === 0 || e.men === 0) return this.finish(true, '적군 전멸');
-    if (a.units === 0 || a.men === 0) return this.finish(false, '아군 전멸');
+    if (e.units === 0 || e.men === 0) return this.finish(true, e.men === 0 ? '적군 전멸' : '적군 붕괴');
+    if (a.units === 0 || a.men === 0) return this.finish(false, a.men === 0 ? '아군 전멸' : '아군 붕괴');
     if (!gateLock && e.men < this.startStrength(1) * 0.12 && e.men <= a.men) return this.finish(true, '적군 붕괴');
     if (this.t >= this.timeLimit) {
       var ar = a.men / Math.max(1, this.startStrength(0));
@@ -987,6 +995,12 @@ window.BS = window.BS || {};
   };
 
   /* gate attack helper used by UI */
+  BS.Engine.prototype.setWidth = function (u, mode) {
+    if (!u || u.dead) return;
+    u.widthMode = mode;
+    this.computeFormation(u, u.startN);
+  };
+
   BS.Engine.prototype.attackGate = function (u) {
     if (!this.gate || this.gate.broken) return;
     this.order(u, 'move', this.gate.x0 * this.W + (this.gate.x1 - this.gate.x0) * this.W * 0.5,

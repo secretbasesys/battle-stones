@@ -21,7 +21,7 @@ window.BS = window.BS || {};
       key: 'arch', ko: '궁수', en: 'ARCHERS', icon: 'bow',
       hp: 33, atk: 3.2, rate: 1.5, speed: 60, mass: 0.85, armor: 0.05,
       morale: 58, desc: '멀리서 사기를 깎는다. 근접전에는 약하다.',
-      ranged: { range: 258, cd: 4.3, dmg: 6.4, shots: 13 }
+      ranged: { range: 258, cd: 4.4, dmg: 4.8, shots: 11 }
     },
     cav: {
       key: 'cav', ko: '기병', en: 'CAVALRY', icon: 'horse',
@@ -47,10 +47,10 @@ window.BS = window.BS || {};
     moraleRegen: 2.4,
     moraleGeneral: 0.9,
     moraleElev: 1.1,
-    moraleRoutPanic: 6.5,
-    moraleRoutDrift: 1.0,
+    moraleRoutPanic: 4.6,
+    moraleRoutDrift: 0.75,
     chargeImpact: 0.75,
-    volleyMorale: 0.34,
+    volleyMorale: 0.24,
     timeLimit: 300
   };
 
@@ -71,7 +71,7 @@ window.BS = window.BS || {};
   };
 
   BS.UPGRADES = [
-    { key: 'ranks', ko: '편제 확장', desc: '부대 편성 슬롯 +1 (최대 4회)', max: 4, cost: [170, 240, 320, 420], icon: 'flag' },
+    { key: 'ranks', ko: '편제 확장', desc: '부대 편성 슬롯 +1 (최대 4회)', max: 4, cost: [140, 200, 260, 340], icon: 'flag' },
     { key: 'banner', ko: '군기', desc: '모든 부대의 최대 사기 +5', max: 3, cost: [120, 190, 280], icon: 'banner' },
     { key: 'forge', ko: '대장간', desc: '모든 부대의 공격력 +7%', max: 3, cost: [130, 200, 290], icon: 'anvil' },
     { key: 'armor', ko: '갑옷공방', desc: '모든 부대의 체력 +8%', max: 3, cost: [130, 200, 290], icon: 'shield' },
@@ -92,7 +92,7 @@ window.BS = window.BS || {};
       objective: { kind: 'rout' },
       brief: '적 군단이 평원에 진을 쳤다. 정면을 창병으로 막고 보병으로 밀어붙여라.',
       tip: '부대를 탭해 고르고, 적 부대를 탭하면 돌격한다.',
-      gold: 130,
+      gold: 250,
       allies: [
         { t: 'inf', n: 12, name: '보병 1', u: 0.34, v: 0.84 },
         { t: 'inf', n: 12, name: '보병 2', u: 0.50, v: 0.86 },
@@ -122,7 +122,7 @@ window.BS = window.BS || {};
       objective: { kind: 'rout' },
       brief: '붉은 강을 사이에 두고 두 개의 다리만 남았다. 다리를 지키는 적 궁수를 먼저 흔들어라.',
       tip: '강물은 건널 수 없다. 다리를 통해야 한다.',
-      gold: 155,
+      gold: 215,
       allies: [
         { t: 'inf', n: 12, name: '보병 1', u: 0.22, v: 0.82 },
         { t: 'inf', n: 12, name: '보병 2', u: 0.50, v: 0.86 },
@@ -154,7 +154,7 @@ window.BS = window.BS || {};
       objective: { kind: 'rout' },
       brief: '안개가 낀 숲. 숲에 숨은 적이 가까이 와야 보인다. 척후 없이 들어가면 측면을 얻어맞는다.',
       tip: '숲 속 부대는 가까이 가야 모습이 드러난다.',
-      gold: 180,
+      gold: 250,
       allies: [
         { t: 'inf', n: 12, name: '보병 1', u: 0.28, v: 0.86 },
         { t: 'inf', n: 12, name: '보병 2', u: 0.44, v: 0.88 },
@@ -178,7 +178,7 @@ window.BS = window.BS || {};
       paths: [{ w: 0.07, color: '#b3a077', pts: [[0.5, 1.03], [0.5, 0.55], [0.5, 0.33]] }],
       walls: [{ x0: 0.02, x1: 0.40, y0: 0.255, y1: 0.305, kind: 'wall' },
       { x0: 0.60, x1: 0.98, y0: 0.255, y1: 0.305, kind: 'wall' },
-      { x0: 0.40, x1: 0.60, y0: 0.255, y1: 0.305, kind: 'gate', hp: 620 }],
+      { x0: 0.40, x1: 0.60, y0: 0.255, y1: 0.305, kind: 'gate', hp: 480 }],
       towers: [{ x: 0.33, y: 0.24 }, { x: 0.67, y: 0.24 }],
       forests: [{ x: 0.08, y: 0.16, r: 0.06, n: 6 }, { x: 0.90, y: 0.66, r: 0.07, n: 7 }, { x: 0.10, y: 0.72, r: 0.06, n: 6 }],
       hills: [],
@@ -187,7 +187,7 @@ window.BS = window.BS || {};
       objective: { kind: 'breach', text: '성문을 부수고 수비대를 무너뜨려라' },
       brief: '철벽 성문이 길을 막는다. 성문을 부수지 않으면 성 안의 적을 건드릴 수 없다.',
       tip: '성문 앞에서 부대를 탭하면 성문을 공격한다.',
-      gold: 210,
+      gold: 290,
       allies: [
         { t: 'inf', n: 14, name: '보병 1', u: 0.30, v: 0.82 },
         { t: 'inf', n: 14, name: '보병 2', u: 0.46, v: 0.86 },
@@ -197,11 +197,11 @@ window.BS = window.BS || {};
         { t: 'guard', n: 8, name: '장군', u: 0.40, v: 0.97, general: true }
       ],
       enemies: [
-        { t: 'arch', n: 12, name: '성벽 궁수', u: 0.30, v: 0.225 },
-        { t: 'arch', n: 12, name: '성벽 궁수', u: 0.70, v: 0.225 },
-        { t: 'inf', n: 14, name: '문지기', u: 0.50, v: 0.195 },
-        { t: 'spear', n: 14, name: '성문 창병', u: 0.36, v: 0.175 },
-        { t: 'spear', n: 14, name: '성문 창병', u: 0.64, v: 0.175 },
+        { t: 'arch', n: 10, name: '성벽 궁수', u: 0.30, v: 0.225 },
+        { t: 'arch', n: 10, name: '성벽 궁수', u: 0.70, v: 0.225 },
+        { t: 'inf', n: 12, name: '문지기', u: 0.50, v: 0.195 },
+        { t: 'spear', n: 12, name: '성문 창병', u: 0.36, v: 0.175 },
+        { t: 'spear', n: 12, name: '성문 창병', u: 0.64, v: 0.175 },
         { t: 'guard', n: 8, name: '성주', u: 0.50, v: 0.075, general: true }
       ]
     },
@@ -216,7 +216,7 @@ window.BS = window.BS || {};
       objective: { kind: 'hold', secs: 45, x: 0.50, y: 0.30, r: 0.17, text: '고지를 45초간 사수하라' },
       brief: '잿빛 언덕을 적이 차지했다. 높은 자리의 적은 사기가 단단하고 화살이 더 멀리 날아간다.',
       tip: '고지 중앙을 45초 지켜라. 고지에 선 부대는 공격·사기 보너스를 받는다.',
-      gold: 240,
+      gold: 330,
       allies: [
         { t: 'inf', n: 14, name: '보병 1', u: 0.26, v: 0.84 },
         { t: 'inf', n: 14, name: '보병 2', u: 0.42, v: 0.88 },
@@ -227,10 +227,10 @@ window.BS = window.BS || {};
         { t: 'guard', n: 8, name: '장군', u: 0.50, v: 0.97, general: true }
       ],
       enemies: [
-        { t: 'inf', n: 14, name: '언덕 수비병', u: 0.38, v: 0.34 },
-        { t: 'inf', n: 14, name: '언덕 수비병', u: 0.58, v: 0.34 },
-        { t: 'arch', n: 12, name: '고지 궁수', u: 0.48, v: 0.22 },
-        { t: 'spear', n: 14, name: '잿빛 창병', u: 0.30, v: 0.24 },
+        { t: 'inf', n: 12, name: '언덕 수비병', u: 0.38, v: 0.34 },
+        { t: 'inf', n: 12, name: '언덕 수비병', u: 0.58, v: 0.34 },
+        { t: 'arch', n: 10, name: '고지 궁수', u: 0.48, v: 0.22 },
+        { t: 'spear', n: 12, name: '잿빛 창병', u: 0.30, v: 0.24 },
         { t: 'cav', n: 12, name: '재 기병', u: 0.80, v: 0.18 },
         { t: 'cav', n: 12, name: '재 기병', u: 0.16, v: 0.44 },
         { t: 'guard', n: 8, name: '고지 장군', u: 0.50, v: 0.12, general: true }
@@ -246,7 +246,7 @@ window.BS = window.BS || {};
       objective: { kind: 'rout' },
       brief: '패주하는 적을 수렁에서 끝내라. 진창은 모두를 느리게 하고 기병의 돌격을 죽인다.',
       tip: '수렁에서는 이동이 느려지고 기병 돌격이 약해진다.',
-      gold: 270,
+      gold: 375,
       allies: [
         { t: 'inf', n: 16, name: '보병 1', u: 0.24, v: 0.86 },
         { t: 'inf', n: 16, name: '보병 2', u: 0.42, v: 0.90 },
@@ -274,7 +274,7 @@ window.BS = window.BS || {};
       objective: { kind: 'rout' },
       brief: '좁은 협곡에 적이 길을 막았다. 측면으로 돌 수 없으니 정면을 뚫는 수밖에 없다.',
       tip: '협곡에서는 기병의 측면 기동이 막힌다.',
-      gold: 300,
+      gold: 580,
       allies: [
         { t: 'inf', n: 16, name: '보병 1', u: 0.40, v: 0.86 },
         { t: 'inf', n: 16, name: '보병 2', u: 0.50, v: 0.90 },
@@ -304,7 +304,7 @@ window.BS = window.BS || {};
       objective: { kind: 'rout' },
       brief: '적의 본대가 전장에 나섰다. 8개 부대, 150명. 모두를 무너뜨리면 전쟁이 끝난다.',
       tip: '사기가 가장 약한 적 궁수부터 무너뜨려 연쇄 붕괴를 만들어라.',
-      gold: 420,
+      gold: 580,
       allies: [
         { t: 'inf', n: 22, name: '보병 1', u: 0.28, v: 0.84 },
         { t: 'inf', n: 22, name: '보병 2', u: 0.42, v: 0.88 },
