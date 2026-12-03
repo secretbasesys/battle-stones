@@ -44,6 +44,16 @@ window.BS = window.BS || {};
       g.lineWidth = Math.max(1, d * 0.07); g.strokeStyle = 'rgba(255,255,255,.75)'; g.stroke();
     }
     // face
+    if (cls === 'heavy') {
+      // visored great helm: steel faceplate, dark eye slit, nasal bar, rivets
+      var hw = r * 0.92, hh = r * 1.08;
+      px(g, cx - hw / 2, cy - r * 0.46, hw, hh, '#a9b5c6');
+      px(g, cx - hw / 2, cy - r * 0.46, hw, Math.max(1, d * 0.07), '#d6dde8');
+      px(g, cx - hw / 2 + 1, cy + hh * 0.02, hw - 2, Math.max(1, d * 0.1), '#2b303a');
+      px(g, cx - Math.max(1, d * 0.035), cy - r * 0.46, Math.max(1, d * 0.07), hh * 0.8, '#78859a');
+      px(g, cx - hw / 2 + 2, cy + hh * 0.42, Math.max(1, d * 0.06), Math.max(1, d * 0.06), '#5f6c80');
+      px(g, cx + hw / 2 - 3, cy + hh * 0.42, Math.max(1, d * 0.06), Math.max(1, d * 0.06), '#5f6c80');
+    } else {
     var ex = d * 0.115, ey = -d * 0.045;
     var eyeW = d >= 13 ? d * 0.075 : Math.max(1, d * 0.1);
     var eyeH = d >= 13 ? d * 0.1 : Math.max(1, d * 0.11);
@@ -59,6 +69,7 @@ window.BS = window.BS || {};
     if (variant === 2) { px(g, cx - mw / 2, my + 1, mw, 1, fc); }
     else if (variant === 3) { px(g, cx - mw / 2, my, mw, Math.max(1, d * 0.06), '#b4544a'); }
     else { px(g, cx - mw / 2, my, mw, 1, fc); px(g, cx - mw / 2, my, 1, 1, fc); }
+    }
     // helmet / class marker on top
     var helm = '#8e9bb0', helmDark = '#5c6879';
     if (cls === 'inf') {
@@ -588,6 +599,7 @@ window.BS = window.BS || {};
 
   /* ---------------- highlight camera ---------------- */
   BS.Renderer.prototype.camFor = function (eng) {
+    if (BS.App && BS.App.cinema === false) return null;
     var f = eng.focus;
     if (!f) return null;
     var k = Math.min(1, f.t / f.dur);

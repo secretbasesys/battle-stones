@@ -18,7 +18,7 @@ window.BS = window.BS || {};
     screenName: '', mapSel: 0, resultShown: false, lastHud: 0, lastCards: 0,
     custom: { field: 'dawn', ally: 90, enemy: 90, allyPreset: 'balanced', enemyPreset: 'balanced' },
     battleInfo: null, titleT: 0, shake: 0, autoDeploy: true, tipShown: false,
-    lastLogId: 0, mute: false
+    lastLogId: 0, mute: false, cinema: true
   };
   BS.App = App;
 
@@ -318,7 +318,7 @@ window.BS = window.BS || {};
     return list;
   }
 
-  function autoArrange(units, W, H) {
+  function autoArrange(units, W, H, field) {
     var front = [], back = [], flank = [], gen = [];
     units.forEach(function (u) {
       if (u.type.key === 'arch') back.push(u);
@@ -340,22 +340,31 @@ window.BS = window.BS || {};
       yFlank = yBack - (rB + rFl + 8) * k;
       yFront = yFlank - (rFl + rF + 8) * k;
     }
+    // keep the formation inside the playable corridor (canyon rock walls)
+    var left = 0.05, right = 0.95;
+    ((field && field.walls) || []).forEach(function (w) {
+      if (w.kind !== 'rock') return;
+      if (w.x0 <= 0.01) left = Math.max(left, w.x1 + 0.03);
+      if (w.x1 >= 0.99) right = Math.min(right, w.x0 - 0.03);
+    });
+    var span = right - left;
     var place = function (arr, y, x0, x1) {
       var n = arr.length;
       arr.forEach(function (u, i) {
-        u.x = (x0 + (x1 - x0) * ((i + 1) / (n + 1))) * W;
+        u.x = (left + span * (x0 + (x1 - x0) * ((i + 1) / (n + 1)))) * W;
         u.y = y;
       });
     };
-    place(front, yFront, 0.20, 0.80);
-    place(back, yBack, 0.32, 0.68);
+    place(front, yFront, 0.17, 0.83);
+    place(back, yBack, 0.30, 0.70);
     flank.forEach(function (u, i) {
       var side = i % 2 === 0 ? -1 : 1;
       var row = Math.floor(i / 2);
-      u.x = (0.5 + side * (0.36 - row * 0.12)) * W;
+      var fx = 0.5 + side * (0.36 - row * 0.12);
+      u.x = (left + span * Math.max(0.04, Math.min(0.96, fx))) * W;
       u.y = yFlank;
     });
-    gen.forEach(function (u) { u.x = 0.5 * W; u.y = yGen; });
+    gen.forEach(function (u) { u.x = (left + span * 0.5) * W; u.y = yGen; });
     units.forEach(function (u) {
       u.order = null; u.facing = 0; u.state = 'idle';
     });
@@ -389,11 +398,11 @@ window.BS = window.BS || {};
       timeLimit: field.timeLimit || 300, custom: !!customUnits
     });
     // place per field spec for enemies (uv from data already used), allies auto
-    if (!customUnits) autoArrange(eng.units.filter(function (u) { return u.side === 0; }), W, H);
+    if (!customUnits) autoArrange(eng.units.filter(function (u) { return u.side === 0; }), W, H, field);
     else {
       App.battleInfo.customUnits = customUnits;
-      placeCustom(eng.units.filter(function (u) { return u.side === 0; }), W, H, false);
-      placeCustom(eng.units.filter(function (u) { return u.side === 1; }), W, H, true);
+      placeCustom(eng.units.filter(function (u) { return u.side === 0; }), W, H, false, field);
+      placeCustom(eng.units.filter(function (u) { return u.side === 1; }), W, H, true, field);
     }
     eng.syncSoldiers();
     App.engine = eng;
@@ -411,11 +420,18 @@ window.BS = window.BS || {};
     setTimeout(resize, 0);
   };
 
-  function placeCustom(units, W, H, enemy) {
+  function placeCustom(units, W, H, enemy, field) {
     var n = units.length;
+    var left = 0.05, right = 0.95;
+    ((field && field.walls) || []).forEach(function (w) {
+      if (w.kind !== 'rock') return;
+      if (w.x0 <= 0.01) left = Math.max(left, w.x1 + 0.03);
+      if (w.x1 >= 0.99) right = Math.min(right, w.x0 - 0.03);
+    });
+    var span = right - left;
     units.forEach(function (u, i) {
       var row = i % 2;
-      u.x = (0.14 + 0.72 * ((Math.floor(i / 2) + 1) / (Math.ceil(n / 2) + 1))) * W;
+      u.x = (left + span * (0.12 + 0.76 * ((Math.floor(i / 2) + 1) / (Math.ceil(n / 2) + 1)))) * W;
       u.y = enemy ? (0.12 + row * 0.08) * H : (0.83 + row * 0.08) * H;
       u.facing = enemy ? Math.PI : 0;
       u.order = null;
@@ -577,6 +593,33 @@ window.BS = window.BS || {};
     return x > g.x0 * W - 8 && x < g.x1 * W + 8 && y > g.y0 * H - 14 && y < g.y1 * H + 14;
   }
 
+  function enemySheet(u) {
+    var T = u.type;
+    var traits = [];
+    if (T.heavy) traits.push('판갑 방패벽 — 정면 방어 1.35배, 화살 피해 32% 감소');
+    if (T.noRout) traits.push('사기 면역 — 패주하지 않는다. 전멸시켜야 한다');
+    if (T.pierce) traits.push('방어 무시 — 상대 갑옷을 ' + Math.round(T.pierce * 100) + '% 무시');
+    if (T.ranged) traits.push('사거리 ' + Math.round(u.type.ranged.range * (App.engine ? App.engine.sc : 1)) + ' · 일제 사격');
+    if (T.charge) traits.push('돌격 충격 ×' + T.charge.mult + ' — 측면·후방에 치명적');
+    if (T.spear) traits.push('기병 상대 2.1배');
+    if (u.general) traits.push('장군 — 주변 아군 사기 +, 전사하면 전군 동요');
+    var counter = T.heavy ? '측면·후방을 돌거나 창병으로 묶고, 광전사·궁수 화력으로 녹여라.'
+      : T.noRout ? '패주하지 않으니 기병 돌격과 집중 사격으로 병력을 깎아라.'
+      : T.key === 'arch' ? '기병으로 파고들면 순식간에 무너진다.' : T.key === 'cav' ? '창병으로 받아 넘겨라.' : '측면을 노려 사기를 끊어라.';
+    openSheet('<div class="sub">적 부대 · ' + T.en + '</div>' +
+      '<h2>' + u.name + '</h2>' +
+      '<div class="kv"><span>병종</span><b>' + T.ko + '</b></div>' +
+      '<div class="kv"><span>병력</span><b>' + u.alive + ' / ' + u.startN + '명</b></div>' +
+      (T.noRout ? '<div class="kv"><span>사기</span><b>면역</b></div>' : '<div class="kv"><span>사기</span><b>' + Math.round(u.morale) + ' / ' + Math.round(u.maxMorale) + '</b></div>') +
+      '<div class="kv"><span>방어</span><b>' + Math.round(T.armor * 100) + '%</b></div>' +
+      '<div class="kv"><span>공격 · 이동</span><b>' + T.atk + ' · ' + Math.round(T.speed * (App.engine ? App.engine.sc : 1)) + '</b></div>' +
+      '<div class="mn-brief" style="font-size:11.5px;margin:8px 0 4px">' + T.desc + '</div>' +
+      traits.map(function (t) { return '<div class="en-trait">▪ ' + t + '</div>'; }).join('') +
+      '<div class="mn-brief" style="margin-top:8px"><b>대응</b> · ' + counter + '</div>' +
+      '<div class="sheet-btns"><button class="btn btn-ghost btn-wide" data-act="close-ov">닫기</button></div>');
+  }
+  App.enemySheet = enemySheet;
+
   function selectUnit(u) {
     App.selected = u;
     buildCards();
@@ -589,10 +632,12 @@ window.BS = window.BS || {};
     var eng = App.engine, u = App.selected;
     if (eng.deploy) {
       if (target && target.side === 0) selectUnit(target);
+      else if (target && target.side === 1) enemySheet(target);
       return;
     }
     if (!u) {
-      if (target) selectUnit(target);
+      if (target && target.side === 0) selectUnit(target);
+      else if (target && target.side === 1) enemySheet(target);
       return;
     }
     if (u.dead || u.routing) return;
@@ -956,8 +1001,14 @@ window.BS = window.BS || {};
       case 'speed': toggleSpeed(); break;
       case 'menu': openMenu(); break;
       case 'close-ov': closeSheet(); break;
+      case 'cinema':
+        App.cinema = !App.cinema;
+        try { localStorage.setItem('bs.cinema', App.cinema ? '1' : '0'); } catch (e) { }
+        if (!App.cinema && eng) eng.focus = null;
+        openMenu();
+        break;
       case 'start-battle': closeSheet(); App.startBattle(); break;
-      case 'auto': autoArrange(eng.units.filter(function (u) { return u.side === 0; }), eng.W, eng.H); eng.syncSoldiers(); break;
+      case 'auto': autoArrange(eng.units.filter(function (u) { return u.side === 0; }), eng.W, eng.H, App.battleInfo.field); eng.syncSoldiers(); break;
       case 'face-left': setFacing(-0.7); break;
       case 'face-up': setFacing(0); break;
       case 'face-right': setFacing(0.7); break;
@@ -1111,6 +1162,7 @@ window.BS = window.BS || {};
     openSheet('<div class="sub">BATTLE</div><h2>전투 메뉴</h2>' + sum +
       '<div class="sheet-btns" style="flex-direction:column">' +
       '<button class="btn btn-ghost" data-act="close-ov">계속</button>' +
+      '<button class="btn btn-ghost" data-act="cinema">하이라이트 연출 ' + (App.cinema ? '켬' : '끔') + '</button>' +
       '<button class="btn btn-ghost" data-act="restart">전투 다시 시작</button>' +
       '<button class="btn btn-seal" data-act="surrender">항복하고 나가기</button>' +
       '</div>');
@@ -1211,6 +1263,7 @@ window.BS = window.BS || {};
     App.audio = new BS.Audio();
     App.mute = localStorage.getItem('bs.mute') === '1';
     App.audio.setMuted(App.mute);
+    App.cinema = localStorage.getItem('bs.cinema') !== '0';
     App.save = loadSave();
     // events
     document.addEventListener('click', onAction);

@@ -748,6 +748,14 @@ window.BS = window.BS || {};
     u.morale -= BS.BAL.moraleCasualty;
     if (killer && killer.unit && killer.unit !== u) {
       killer.unit.kills++;
+      if (killer.unit.side === 0 && killer.unit.type.key === 'arch' && u.side === 1) {
+        var au = killer.unit;
+        au._arrowKills = (au._arrowKills || 0) + 1;
+        if (au._arrowKills >= 4 && this.t - (au._arrowAt || -99) > 9) {
+          au._arrowAt = this.t; au._arrowKills = 0;
+          this.milestone('일제 사격 · ' + au.name + '의 화살 세례', 'good', au.x, au.y, 1.35, 1.08);
+        }
+      }
       if (killer.unit.side === 0 && !this.firstBlood && u.side === 1) {
         this.firstBlood = true;
         this.milestone('첫 격파 · ' + killer.unit.name, 'good', s.x, s.y, 0.5, 1.04);

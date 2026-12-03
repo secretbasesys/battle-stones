@@ -385,6 +385,8 @@ table.bstat tr.gone td { opacity: .48; }
 .hl-list li b { font-size: 9.5px; color: var(--ink3); margin-right: 6px; font-variant-numeric: tabular-nums; }
 .hl-list li.good { border-left-color: #4f8a4a; }
 .hl-list li.bad { border-left-color: var(--seal); }
+.en-trait { font-size: 10.5px; line-height: 1.45; color: var(--ink2); }
+.en-trait + .en-trait { margin-top: 2px; }
 
 /* ---------- custom ---------- */
 .custom-body { flex: 1; min-height: 0; overflow-y: auto; padding: 12px; }
