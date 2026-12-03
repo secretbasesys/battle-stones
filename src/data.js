@@ -82,7 +82,7 @@ window.BS = window.BS || {};
   /* all coordinates are UV (0..1) of the battlefield */
   BS.FIELDS = [
     {
-      id: 'dawn', name: '여명의 평원', en: 'DAWN PLAIN',
+      id: 'dawn', name: '여명의 평원', en: 'DAWN PLAIN', ai: 'charge',
       base: '#96c464', base2: '#8bba58', patch: '#a9d178', dirt: '#c8b183',
       paths: [{ w: 0.05, color: '#cdb789', pts: [[-0.05, 0.36], [0.35, 0.30], [0.66, 0.40], [1.05, 0.31]] }],
       forests: [{ x: 0.10, y: 0.16, r: 0.075, n: 8 }, { x: 0.90, y: 0.10, r: 0.06, n: 6 }, { x: 0.92, y: 0.72, r: 0.05, n: 5 }],
@@ -110,7 +110,7 @@ window.BS = window.BS || {};
       ]
     },
     {
-      id: 'bridge', name: '붉은 다리 도하', en: 'CRIMSON FORD',
+      id: 'bridge', name: '붉은 다리 도하', en: 'CRIMSON FORD', ai: 'hold',
       base: '#8fbe62', base2: '#84b455', patch: '#a3cc72', dirt: '#c3ab7d',
       river: { y0: 0.40, y1: 0.585, color: '#4d93b8', color2: '#77bcd6', bridges: [{ u0: 0.30, u1: 0.40 }, { u0: 0.62, u1: 0.72 }] },
       paths: [{ w: 0.035, color: '#b8a274', pts: [[0.35, 0.02], [0.35, 0.40]] }, { w: 0.035, color: '#b8a274', pts: [[0.35, 0.585], [0.37, 1.02]] },
@@ -141,7 +141,7 @@ window.BS = window.BS || {};
       ]
     },
     {
-      id: 'forest', name: '안개 숲의 매복', en: 'MISTWOOD AMBUSH',
+      id: 'forest', name: '안개 숲의 매복', en: 'MISTWOOD AMBUSH', ai: 'ambush',
       base: '#7aa856', base2: '#6f9c4c', patch: '#8cb863', dirt: '#8e8a62',
       mist: 0.28, dark: 0.1,
       paths: [{ w: 0.06, color: '#a49a72', pts: [[0.30, 1.03], [0.42, 0.72], [0.38, 0.42], [0.55, 0.12], [0.60, -0.03]] }],
@@ -173,7 +173,7 @@ window.BS = window.BS || {};
       ]
     },
     {
-      id: 'gate', name: '철벽 성문 돌파', en: 'IRON GATE',
+      id: 'gate', name: '철벽 성문 돌파', en: 'IRON GATE', ai: 'hold',
       base: '#94b96a', base2: '#88ad5e', patch: '#a6c97c', dirt: '#b9a67e',
       paths: [{ w: 0.07, color: '#b3a077', pts: [[0.5, 1.03], [0.5, 0.55], [0.5, 0.33]] }],
       walls: [{ x0: 0.02, x1: 0.40, y0: 0.255, y1: 0.305, kind: 'wall' },
@@ -206,7 +206,7 @@ window.BS = window.BS || {};
       ]
     },
     {
-      id: 'hill', name: '잿빛 고지', en: 'ASHEN HEIGHT',
+      id: 'hill', name: '잿빛 고지', en: 'ASHEN HEIGHT', ai: 'hold',
       base: '#8c9a6a', base2: '#82905f', patch: '#9aa878', dirt: '#a19477',
       hills: [{ x: 0.50, y: 0.30, r: 0.20, h: 1 }, { x: 0.19, y: 0.20, r: 0.10, h: 1 }, { x: 0.82, y: 0.62, r: 0.09, h: 1 }],
       paths: [{ w: 0.05, color: '#a8997a', pts: [[0.20, 1.03], [0.44, 0.70], [0.50, 0.50], [0.52, 0.30]] }],
@@ -264,7 +264,7 @@ window.BS = window.BS || {};
       ]
     },
     {
-      id: 'canyon', name: '협곡의 함정', en: 'CANYON TRAP',
+      id: 'canyon', name: '협곡의 함정', en: 'CANYON TRAP', ai: 'hold',
       base: '#b09a76', base2: '#a48e6b', patch: '#bfa982', dirt: '#9c8866',
       walls: [{ x0: 0.0, x1: 0.26, y0: 0.0, y1: 1.0, kind: 'rock' },
       { x0: 0.74, x1: 1.0, y0: 0.0, y1: 1.0, kind: 'rock' }],
@@ -293,7 +293,7 @@ window.BS = window.BS || {};
       ]
     },
     {
-      id: 'final', name: '최후의 결전', en: 'LAST STAND',
+      id: 'final', name: '최후의 결전', en: 'LAST STAND', ai: 'flank',
       base: '#93bd64', base2: '#88b25a', patch: '#a4cd74', dirt: '#c4ae80',
       paths: [{ w: 0.07, color: '#c6b084', pts: [[-0.05, 0.62], [0.5, 0.52], [1.05, 0.58]] }],
       hills: [{ x: 0.14, y: 0.10, r: 0.14, h: 1 }, { x: 0.88, y: 0.12, r: 0.12, h: 1 }],

@@ -662,7 +662,15 @@ window.BS = window.BS || {};
     var mine = eng.units.filter(function (u) { return u.side === 1 && !u.dead; });
     mine.sort(function (a, b) { return a.x - b.x; });
     var gateY = (eng.gate && !eng.gate.broken) ? eng.gate.y1 * eng.H : -1;
+    var style = eng.field.ai || 'charge';
     mine.forEach(function (u, idx) {
+      if (style === 'ambush' && u.hidden && !u.hiddenSeen) { eng.order(u, 'hold', u.x, u.y, null); return; }
+      if (style === 'hold' && u.type.key !== 'arch' && u.type.key !== 'cav') { eng.order(u, 'hold', u.x, u.y, null); return; }
+      if (style === 'flank' && u.type.key === 'cav' && idx % 2 === 1) {
+        var side = idx % 4 === 1 ? -1 : 1;
+        eng.order(u, 'charge', (0.5 + side * 0.35) * eng.W, 0.62 * eng.H, null);
+        return;
+      }
       if (gateY > 0 && u.y < gateY + 20) {
         // defenders behind the gate hold the wall
         if (u.type.key === 'arch') {

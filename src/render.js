@@ -631,6 +631,27 @@ window.BS = window.BS || {};
     // type glyph dot
     g.fillStyle = CLS_COLOR[u.type.key];
     g.fillRect(x + 3, y + 3, 3, 3);
+    // wavering / routing marker
+    var mr2 = u.morale / u.maxMorale;
+    if (u.routing) {
+      g.fillStyle = '#ff6b5e';
+      g.fillRect(x + w - 7, y - 3, 6, 6);
+      g.fillStyle = '#fff';
+      g.font = '900 6px ui-sans-serif, system-ui, sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('!', x + w - 4, y);
+      g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    } else if (mr2 < 0.3) {
+      var pulse = 0.5 + 0.5 * Math.sin(this.time * 6);
+      g.strokeStyle = 'rgba(255,150,60,' + (0.45 + pulse * 0.5) + ')';
+      g.lineWidth = 2;
+      g.beginPath(); g.arc(u.x, u.y, Math.max(u.radius, 14) * 1.1, 0, TAU); g.stroke();
+      g.fillStyle = 'rgba(255,170,60,.9)';
+      g.font = '900 8px ui-sans-serif, system-ui, sans-serif';
+      g.textAlign = 'center';
+      g.fillText('동요', u.x, y - 3);
+      g.textAlign = 'left';
+    }
     g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   };
 

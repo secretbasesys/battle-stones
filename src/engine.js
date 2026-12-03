@@ -447,8 +447,9 @@ window.BS = window.BS || {};
       u.chargeT = 0;
       // a unit with no orders steps into a nearby enemy on its own
       if (!this.deploy && u.type.key !== 'arch' && this.frame % 30 === 0) {
-        var close = this.nearestEnemyUnit(u, 78);
-        if (close && Math.sqrt(dist2(u.x, u.y, close.x, close.y)) < u.radius + close.radius + 66) {
+        var reach = (u.order && u.order.kind === 'hold') ? 150 : 78;
+        var close = this.nearestEnemyUnit(u, reach);
+        if (close && Math.sqrt(dist2(u.x, u.y, close.x, close.y)) < u.radius + close.radius + reach) {
           this.order(u, 'move', close.x, close.y, null);
         }
       }
@@ -475,7 +476,7 @@ window.BS = window.BS || {};
         var b = us[j];
         if (b.dead || b.side !== a.side) continue;
         var dx = b.x - a.x, dy = b.y - a.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
-        var minD = (a.radius + b.radius) * (b.side === a.side ? 0.92 : 0.88);
+        var minD = (a.radius + b.radius) * (b.side === a.side ? 0.92 : 0.97);
         if (d < minD) {
           var push = (minD - d) * 0.5 * Math.min(1, dt * 10);
           a.x -= dx / d * push; a.y -= dy / d * push;
