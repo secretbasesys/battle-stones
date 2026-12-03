@@ -839,15 +839,6 @@ window.BS = window.BS || {};
         var i = 0;
         App.save.units.forEach(function (u) {
           var eu = eng.units.filter(function (x) { return x.side === 0; })[i];
-          var rec = r.units ? r.units[i] : null;
-          if (rec) {
-            u.career = u.career || { kills: 0, routed: 0, dmg: 0, battles: 0, mvp: 0 };
-            u.career.kills += rec.kills;
-            u.career.routed += rec.routed;
-            u.career.dmg += rec.dmg;
-            u.career.battles += 1;
-            if (r.mvp && r.mvp.name === rec.name) u.career.mvp += 1;
-          }
           if (eu) {
             var ratio = eu.alive / Math.max(1, eu.startN);
             var before = u.n;
@@ -857,6 +848,19 @@ window.BS = window.BS || {};
             u.n = Math.min(u.maxN, after + Math.round((before - after) * 0.25));
           }
           i++;
+        });
+      }
+      // 통산 전과 — 승패와 무관하게 싸운 만큼 쌓인다
+      if (r.units) {
+        App.save.units.forEach(function (u, ui) {
+          var rec = r.units[ui];
+          if (!rec) return;
+          u.career = u.career || { kills: 0, routed: 0, dmg: 0, battles: 0, mvp: 0 };
+          u.career.kills += rec.kills;
+          u.career.routed += rec.routed;
+          u.career.dmg += rec.dmg;
+          u.career.battles += 1;
+          if (r.mvp && r.mvp.name === rec.name) u.career.mvp += 1;
         });
       }
       if (r.mvp && r.mvp.score > 0) {
