@@ -573,12 +573,17 @@ window.BS = window.BS || {};
       var mySlot = this.slotPos(u, s.slot);
       var leash = Math.max(u.spacing * 0.95, 11);
       var offSlot = Math.sqrt((s.x - mySlot.x) * (s.x - mySlot.x) + (s.y - mySlot.y) * (s.y - mySlot.y));
-      // find target
-      var best = null, bd = 26 * 26;
-      self.near(s.x, s.y, 26, function (o) {
-        if (o.side === s.side || o.dead) return;
-        var d = (o.x - s.x) * (o.x - s.x) + (o.y - s.y) * (o.y - s.y);
-        if (d < bd && !self.solidBetween(s.x, s.y, o.x, o.y)) { bd = d; best = o; }
+      // one neighbour scan: target search + separation
+      var best = null, bd = 26 * 26, sepX = 0, sepY = 0;
+      self.near(s.x, s.y, 30, function (o) {
+        if (o === s) return;
+        var dx = s.x - o.x, dy = s.y - o.y, dd = dx * dx + dy * dy;
+        if (dd < 40 && dd > 0.01) {
+          var dl = Math.sqrt(dd), push = (6.2 - dl) * 0.24;
+          sepX += dx / dl * push; sepY += dy / dl * push;
+        }
+        if (o.dead || o.side === s.side) return;
+        if (dd < bd && !self.solidBetween(s.x, s.y, o.x, o.y)) { bd = dd; best = o; }
       });
       if (best && offSlot < leash) {
         engaged = true;
@@ -612,15 +617,8 @@ window.BS = window.BS || {};
         }
       }
 
-      // separation
-      self.near(s.x, s.y, 8, function (o) {
-        if (o === s) return;
-        var dx = s.x - o.x, dy = s.y - o.y, d2 = dx * dx + dy * dy;
-        if (d2 < 40 && d2 > 0.01) {
-          var d = Math.sqrt(d2), push = (6.2 - d) * 0.24;
-          s.x += dx / d * push; s.y += dy / d * push;
-        }
-      });
+      // separation (accumulated in the scan above)
+      s.x += sepX; s.y += sepY;
 
       // terrain collision
       if (this.inWater(s.x, s.y)) {
