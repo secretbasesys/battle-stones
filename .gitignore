@@ -1,0 +1,5 @@
+shots/
+__pycache__/
+*.pyc
+bs_probe_*.html
+downloads_test_*.webp

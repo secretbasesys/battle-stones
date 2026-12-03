@@ -1,0 +1,1055 @@
+/* ============================================================
+   BATTLE STONES - app / screens / input
+   ============================================================ */
+window.BS = window.BS || {};
+(function (BS) {
+  'use strict';
+
+  var $ = function (s) { return document.querySelector(s); };
+  var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+  var clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
+  var fmt = function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); };
+
+  var SAVE_KEY = 'battleStones.v1';
+
+  var App = {
+    screen: 'title', save: null, engine: null, renderer: null, audio: null,
+    selected: null, dragArrow: null, dragUnit: null, dragStart: null, dragMoved: false,
+    screenName: '', mapSel: 0, resultShown: false, lastHud: 0, lastCards: 0,
+    custom: { field: 'dawn', ally: 90, enemy: 90, allyPreset: 'balanced', enemyPreset: 'balanced' },
+    battleInfo: null, titleT: 0, shake: 0, autoDeploy: true, tipShown: false,
+    lastLogId: 0, mute: false
+  };
+  BS.App = App;
+
+  /* ---------------- save ---------------- */
+  function freshSave() {
+    return {
+      gold: 160, progress: 0, cleared: [], upgrades: { ranks: 1 },
+      units: [
+        { t: 'inf', n: 12, maxN: 12, level: 0, name: '1 보병대' },
+        { t: 'inf', n: 12, maxN: 12, level: 0, name: '2 보병대' },
+        { t: 'spear', n: 12, maxN: 12, level: 0, name: '3 창병대' },
+        { t: 'arch', n: 10, maxN: 10, level: 0, name: '4 궁수대' },
+        { t: 'cav', n: 8, maxN: 8, level: 0, name: '5 기병대' },
+        { t: 'guard', n: 6, maxN: 6, level: 0, name: '장군', general: true }
+      ],
+      sound: true
+    };
+  }
+
+  function loadSave() {
+    try {
+      var s = JSON.parse(localStorage.getItem(SAVE_KEY));
+      if (s && s.units && s.units.length) {
+        s.units.forEach(function (u) { u.maxN = Math.max(u.maxN || u.n, u.n); });
+        return s;
+      }
+    } catch (e) { }
+    return null;
+  }
+  function storeSave() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(App.save)); } catch (e) { }
+  }
+
+  App.slots = function () { return 6 + (App.save.upgrades.ranks || 0); };
+
+  /* ---------------- screen ---------------- */
+  function show(name) {
+    $$('.screen').forEach(function (s) { s.classList.remove('on'); });
+    var el = $('#scr-' + name);
+    if (el) el.classList.add('on');
+    App.screen = name;
+    if (name === 'map') renderMap();
+    if (name === 'army') renderArmy();
+    if (name === 'custom') renderCustom();
+    if (name === 'title') renderTitleBtns();
+  }
+  App.show = show;
+
+  /* ---------------- title ---------------- */
+  function renderTitleBtns() {
+    var has = !!loadSave();
+    var b = $('#btnContinue');
+    if (b) b.style.display = has ? '' : 'none';
+    var sb = $('#soundBtn');
+    if (sb) sb.textContent = App.mute ? '소리 끔' : '소리 켬';
+  }
+
+  var titleCv, tctx, titleStones = null;
+  function initTitle() {
+    titleCv = $('#titleCv');
+    tctx = titleCv.getContext('2d');
+    layoutTitle();
+    if (!titleStones) {
+      var arr = [];
+      var rows = [
+        { side: 1, y: 0.15, n: 6, cls: ['inf','inf','spear','arch','cav','inf'] },
+        { side: 1, y: 0.235, n: 6, cls: ['inf','arch','arch','spear','cav','cav'], off: 0.04 },
+        { side: 0, y: 0.70, n: 6, cls: ['inf','inf','spear','cav','arch','guard'] },
+        { side: 0, y: 0.785, n: 6, cls: ['inf','spear','arch','arch','cav','inf'], off: 0.04 }
+      ];
+      rows.forEach(function (r, ri) {
+        for (var k = 0; k < r.n; k++) {
+          arr.push({
+            side: r.side, cls: r.cls[k], variant: (ri + k) % 4,
+            x: 0.08 + (k + 0.5) * 0.84 / r.n + (r.off || 0) + (Math.random() - 0.5) * 0.012,
+            y: r.y + (Math.random() - 0.5) * 0.012,
+            ph: Math.random() * 6
+          });
+        }
+      });
+      titleStones = arr;
+    }
+  }
+  function layoutTitle() {
+    if (!titleCv) return;
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var w = titleCv.clientWidth || window.innerWidth, h = titleCv.clientHeight || window.innerHeight;
+    titleCv.width = Math.round(w * dpr); titleCv.height = Math.round(h * dpr);
+    tctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    tctx.imageSmoothingEnabled = false;
+    titleCv._w = w; titleCv._h = h;
+  }
+
+  function drawTitle(dt) {
+    if (!tctx || App.screen !== 'title') return;
+    App.titleT += dt;
+    var w = titleCv._w, h = titleCv._h;
+    var g = tctx;
+    g.clearRect(0, 0, w, h);
+    var gy = 0, gh = h * 0.46;
+    var grd = g.createLinearGradient(0, gy, 0, gy + gh);
+    grd.addColorStop(0, '#a6cf72'); grd.addColorStop(0.45, '#93c05e'); grd.addColorStop(1, '#86b152');
+    g.fillStyle = grd; g.fillRect(0, gy, w, gh);
+    // mow stripes
+    g.fillStyle = 'rgba(255,255,255,.05)';
+    for (var s = 0; s < 10; s++) if (s % 2 === 0) g.fillRect(0, gy + s * gh / 10, w, gh / 10);
+    // enemies (red) on the far side, allies (blue) nearer
+    var d = clamp(w * 0.072, 16, 30);
+    var spr = BS.soldierSprite;
+    // no-man's land line
+    g.strokeStyle = 'rgba(80,60,30,.18)';
+    g.lineWidth = 2; g.setLineDash([8, 8]);
+    g.beginPath(); g.moveTo(w * 0.06, gy + gh * 0.47); g.lineTo(w * 0.94, gy + gh * 0.47); g.stroke();
+    g.setLineDash([]);
+    g.fillStyle = 'rgba(120,60,30,.55)';
+    g.beginPath();
+    g.moveTo(w / 2, gy + gh * 0.47 - 5); g.lineTo(w / 2 + 5, gy + gh * 0.47); g.lineTo(w / 2, gy + gh * 0.47 + 5); g.lineTo(w / 2 - 5, gy + gh * 0.47);
+    g.fill();
+    titleStones.forEach(function (t) {
+      var bob = Math.sin(App.titleT * 2.2 + t.ph) * d * 0.05;
+      var x = t.x * w, y = gy + t.y * gh + bob;
+      g.fillStyle = 'rgba(20,30,14,.18)';
+      g.beginPath(); g.ellipse(x + 1, y + d * 0.34, d * 0.4, d * 0.15, 0, 0, 6.29); g.fill();
+      var sp = spr(t.side, t.cls, t.variant || 0, Math.max(8, Math.round(d * Math.min(2, window.devicePixelRatio || 1))));
+      g.drawImage(sp, x - d / 2, y - d * 0.62, d, d);
+    });
+    // trees at the edges
+    [[0.045, 0.56], [0.955, 0.60], [0.02, 0.22], [0.97, 0.30]].forEach(function (tp, i) {
+      var tx = tp[0] * w, ty = tp[1] * gh, ts = d * (0.9 + (i % 2) * 0.25);
+      g.fillStyle = 'rgba(24,40,16,.18)';
+      g.beginPath(); g.ellipse(tx + ts * 0.1, ty + ts * 0.25, ts * 0.5, ts * 0.2, 0, 0, 6.29); g.fill();
+      g.fillStyle = '#6b4a2e'; g.fillRect(tx - ts * 0.06, ty - ts * 0.1, Math.max(2, ts * 0.12), ts * 0.5);
+      g.fillStyle = '#3f7a3c'; g.beginPath(); g.arc(tx, ty - ts * 0.3, ts * 0.42, 0, 6.29); g.fill();
+      g.fillStyle = '#4f9247'; g.beginPath(); g.arc(tx - ts * 0.2, ty - ts * 0.42, ts * 0.28, 0, 6.29); g.fill();
+      g.fillStyle = 'rgba(180,225,150,.5)'; g.beginPath(); g.arc(tx - ts * 0.28, ty - ts * 0.5, ts * 0.14, 0, 6.29); g.fill();
+    });
+    // banners behind each line
+    [[0.5, 0.075, 1], [0.5, 0.83, 0]].forEach(function (bp) {
+      var bx = bp[0] * w, by = bp[1] * gh, bw = d * 1.9, bh = d * 0.8;
+      g.strokeStyle = '#6d573a'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(bx - bw / 2, by + bh + d * 0.4); g.lineTo(bx - bw / 2, by); g.stroke();
+      g.fillStyle = bp[2] ? '#c94a2f' : '#3b74d6';
+      g.beginPath();
+      g.moveTo(bx - bw / 2, by); g.lineTo(bx + bw / 2, by + bh * 0.12);
+      g.lineTo(bx + bw / 2 - bw * 0.12, by + bh * 0.5); g.lineTo(bx + bw / 2, by + bh * 0.9);
+      g.lineTo(bx - bw / 2, by + bh); g.closePath(); g.fill();
+    });
+    // paper fade into the title block
+    var fg = g.createLinearGradient(0, h * 0.37, 0, h * 0.50);
+    fg.addColorStop(0, 'rgba(247,239,221,0)');
+    fg.addColorStop(1, 'rgba(247,239,221,1)');
+    g.fillStyle = fg; g.fillRect(0, h * 0.37, w, h * 0.13);
+  }
+
+  /* ---------------- campaign map ---------------- */
+  function renderMap() {
+    App.save = App.save || loadSave() || freshSave();
+    $('#goldVal').textContent = fmt(App.save.gold);
+    var html = '';
+    BS.FIELDS.forEach(function (f, i) {
+      var done = App.save.cleared.indexOf(f.id) >= 0;
+      var locked = i > App.save.progress;
+      var cur = i === App.save.progress && !done;
+      var en = f.enemies.reduce(function (a, e) { return a + e.n; }, 0);
+      var al = f.allies.reduce(function (a, e) { return a + e.n; }, 0);
+      html += '<button class="map-node' + (locked ? ' locked' : '') + (done ? ' done' : '') + (cur ? ' cur' : '') + '" data-map="' + i + '">' +
+        '<div class="mn-no">' + (done ? '✓' : (i + 1)) + '</div>' +
+        '<div class="mn-body"><div class="mn-top"><span class="mn-name">' + f.name + '</span><span class="mn-en">' + f.en + '</span></div>' +
+        '<div class="mn-meta"><span>적 <b>' + en + '</b>명</span><span>보상 <b>' + f.gold + '</b>◆</span><span class="mn-state">' + (done ? '돌파 완료' : locked ? '잠김' : cur ? '출전 가능' : '재출전') + '</span></div>' +
+        '<div class="mn-brief">' + f.brief + '</div></div></button>';
+    });
+    $('#mapPath').innerHTML = html;
+    renderMapSide();
+    renderArmySum();
+  }
+
+  function openFieldSheet(i) {
+    var f = BS.FIELDS[i];
+    if (!f) return;
+    var locked = i > App.save.progress;
+    var en = f.enemies.reduce(function (a, e) { return a + e.n; }, 0);
+    var comp = {};
+    f.enemies.forEach(function (e) { comp[e.t] = (comp[e.t] || 0) + e.n; });
+    var parts = Object.keys(comp).map(function (k) { return BS.TYPES[k].ko + ' ' + comp[k]; }).join(' · ');
+    var mine = App.save.units.reduce(function (a, u) { return a + u.n; }, 0);
+    var done = App.save.cleared.indexOf(f.id) >= 0;
+    openSheet('<div class="sub">' + (i + 1) + ' / 8 · ' + f.en + '</div>' +
+      '<h2>' + f.name + '</h2>' +
+      '<div class="mn-brief" style="font-size:12.5px;margin:6px 0 10px">' + f.brief + '</div>' +
+      '<div class="kv"><span>적군</span><b>' + en + '명</b></div>' +
+      '<div class="kv"><span>아군 출전</span><b>' + mine + '명</b></div>' +
+      '<div class="kv"><span>적 편성</span><b style="font-size:10.5px">' + parts + '</b></div>' +
+      '<div class="kv"><span>보상</span><b>' + f.gold + ' ◆</b></div>' +
+      (f.tip ? '<div class="mn-brief" style="margin-top:8px">▪ ' + f.tip + '</div>' : '') +
+      '<div class="sheet-btns">' +
+      '<button class="btn btn-ghost" data-act="close-ov">닫기</button>' +
+      '<button class="btn btn-seal" data-act="deploy-sel" data-i="' + i + '"' + (locked ? ' disabled' : '') + '>' + (locked ? '잠금' : done ? '재출전' : '출전') + '</button>' +
+      '</div>');
+  }
+  App.openFieldSheet = openFieldSheet;
+
+  function renderMapSide() {
+    var f = BS.FIELDS[App.mapSel] || BS.FIELDS[0];
+    var locked = App.mapSel > App.save.progress;
+    var en = f.enemies.reduce(function (a, e) { return a + e.n; }, 0);
+    var comp = {};
+    f.enemies.forEach(function (e) { comp[e.t] = (comp[e.t] || 0) + e.n; });
+    var parts = Object.keys(comp).map(function (k) { return BS.TYPES[k].ko + ' ' + comp[k]; }).join(' · ');
+    var mine = App.save.units.reduce(function (a, u) { return a + u.n; }, 0);
+    var el = $('#mapSide');
+    el.innerHTML = '<div class="sec-label">출전 정보</div>' +
+      '<div class="mn-name" style="font-size:17px">' + f.name + '</div>' +
+      '<div class="mn-en" style="margin-bottom:8px">' + f.en + '</div>' +
+      '<div class="kv"><span>적군</span><b>' + en + '명</b></div>' +
+      '<div class="kv"><span>아군</span><b>' + mine + '명</b></div>' +
+      '<div class="kv"><span>적 편성</span><b style="font-size:10.5px">' + parts + '</b></div>' +
+      '<div class="kv"><span>보상</span><b>' + f.gold + ' ◆</b></div>' +
+      '<div class="mn-brief" style="margin:8px 0 0">' + (f.tip ? '▪ ' + f.tip : '') + '</div>' +
+      '<button class="btn btn-seal btn-wide" style="margin-top:12px" data-act="deploy" ' + (locked ? 'disabled' : '') + '>' + (locked ? '아직 잠김' : '출전') + '</button>';
+  }
+
+  function renderArmySum() {
+    var mine = App.save.units.reduce(function (a, u) { return a + u.n; }, 0);
+    var el = $('#armySum');
+    if (el) el.innerHTML = '<b>' + mine + '</b>명 · 부대 ' + App.save.units.length + '/' + App.slots();
+  }
+
+  /* ---------------- army ---------------- */
+  function typeColor(t) { return { inf: '#8fa6c4', spear: '#b08a55', arch: '#5f9e6b', cav: '#8f6fc4', guard: '#c99a2e' }[t] || '#999'; }
+
+  function renderArmy() {
+    App.save = App.save || loadSave() || freshSave();
+    $('#goldVal2').textContent = fmt(App.save.gold);
+    var html = '';
+    App.save.units.forEach(function (u, i) {
+      var T = BS.TYPES[u.t];
+      var L = BS.LEVELS[clamp(u.level, 0, 3)];
+      u.maxN = Math.max(u.maxN || u.n, u.n);
+      var miss = Math.max(0, u.maxN - u.n);
+      var fill = Math.round(miss * BS.COST.perMan[u.t]);
+      var trainCost = BS.COST.train[Math.min(3, u.level + 1)] || 0;
+      html += '<div class="ucard' + (u.general ? ' general' : '') + '">' +
+        '<div class="ucard-h"><span class="dot" style="background:' + typeColor(u.t) + '"></span>' +
+        '<span class="ucard-name">' + u.name + '</span>' +
+        '<span class="ucard-lv">' + L.ko + ' ' + (u.level + 1) + '</span>' +
+        '<span class="ucard-n">' + u.n + '<span>명</span></span></div>' +
+        '<div class="ucard-bar"><i style="width:' + Math.round(100 * u.n / Math.max(1, u.maxN)) + '%"></i></div>' +
+        '<div class="ucard-acts">' +
+        '<button class="btn' + (miss ? '' : '') + '" data-act="fill" data-i="' + i + '"' + (!miss || App.save.gold < fill ? ' disabled' : '') + '>' + (miss ? '증원 ' + fill + '◆' : '정원') + '</button>' +
+        '<button class="btn" data-act="train" data-i="' + i + '"' + (u.level >= 3 || App.save.gold < trainCost ? ' disabled' : '') + '>' + (u.level >= 3 ? '최정예' : '훈련 ' + trainCost + '◆') + '</button>' +
+        '<button class="btn" data-act="swap" data-i="' + i + '">병종</button>' +
+        (u.general || App.save.units.length <= 3 ? '' : '<button class="btn" data-act="dismiss" data-i="' + i + '">해산</button>') +
+        '</div>' +
+        '<div class="ucard-cost">' + T.ko + ' · ' + T.desc + '</div>' +
+        '</div>';
+    });
+    if (App.save.units.length < App.slots()) {
+      html += '<button class="btn btn-ghost" style="width:100%;min-height:52px" data-act="recruit">+ 새 부대 모집 (' + App.save.units.length + '/' + App.slots() + ')</button>';
+    }
+    $('#armyList').innerHTML = html;
+
+    var uh = '<div class="sec-label">군단 강화</div>';
+    BS.UPGRADES.forEach(function (up) {
+      var lv = App.save.upgrades[up.key] || 0;
+      var cost = up.cost[lv];
+      var maxed = lv >= up.max;
+      var pips = '';
+      for (var i = 0; i < up.max; i++) pips += '<i class="' + (i < lv ? 'on' : '') + '"></i>';
+      uh += '<div class="upg"><div class="upg-t"><div class="upg-name">' + up.ko + '</div>' +
+        '<div class="upg-desc">' + up.desc + '</div><div class="upg-pips">' + pips + '</div></div>' +
+        '<button class="btn btn-sm" data-act="upg" data-k="' + up.key + '"' + (maxed || App.save.gold < cost ? ' disabled' : '') + '>' + (maxed ? '완료' : cost + '◆') + '</button></div>';
+    });
+    $('#armyUpg').innerHTML = uh;
+  }
+
+  function unitTypeDialog(i, isNew) {
+    var cur = isNew ? 'inf' : App.save.units[i].t;
+    var html = '<div class="sec-label">' + (isNew ? '새 부대 병종' : '병종 교체') + '</div>';
+    BS.TYPE_ORDER.forEach(function (k) {
+      var T = BS.TYPES[k];
+      var cost = isNew ? BS.COST.recruit[k] : BS.COST.swap;
+      html += '<button class="btn btn-ghost btn-wide" style="margin-bottom:6px;justify-content:space-between;display:flex" data-act="pick-type" data-i="' + i + '" data-t="' + k + '" data-new="' + (isNew ? 1 : 0) + '"' +
+        (App.save.gold < cost ? ' disabled' : '') + '><span>' + T.ko + (k === cur ? ' ✓' : '') + ' <small style="opacity:.6;font-weight:600">' + T.desc + '</small></span><b>' + cost + '◆</b></button>';
+    });
+    html += '<div class="sheet-btns"><button class="btn" data-act="close-ov">취소</button></div>';
+    openSheet(html, '');
+  }
+
+  /* ---------------- deploy ---------------- */
+  function buildArmy() {
+    var list = App.save.units.map(function (u) {
+      return { t: u.t, n: u.n, level: u.level, name: u.name, general: !!u.general };
+    });
+    return list;
+  }
+
+  function autoArrange(units, W, H) {
+    var front = [], back = [], flank = [], gen = [];
+    units.forEach(function (u) {
+      if (u.type.key === 'arch') back.push(u);
+      else if (u.type.key === 'cav') flank.push(u);
+      else if (u.general) gen.push(u);
+      else front.push(u);
+    });
+    var place = function (arr, y, x0, x1) {
+      var n = arr.length;
+      arr.forEach(function (u, i) {
+        u.x = (x0 + (x1 - x0) * ((i + 1) / (n + 1))) * W;
+        u.y = y * H;
+      });
+    };
+    place(front, 0.745, 0.20, 0.80);
+    place(back, 0.845, 0.30, 0.70);
+    place(flank, 0.80, 0.08, 0.92);
+    gen.forEach(function (u) { u.x = 0.5 * W; u.y = 0.90 * H; });
+    units.forEach(function (u) {
+      u.order = null; u.facing = 0; u.state = 'idle';
+    });
+  }
+
+  App.deployBattle = function (fieldIdx, customUnits) {
+    var field = BS.FIELDS[fieldIdx] || BS.FIELDS[0];
+    App.engine = null;
+    App.battleInfo = { field: field, idx: fieldIdx, custom: !!customUnits };
+    show('battle');
+    var stage = $('#stage');
+    var W = stage.clientWidth, H = stage.clientHeight;
+    if (W < 20 || H < 20) {
+      W = window.innerWidth; H = window.innerHeight - 160;
+    }
+    var allyUnits = customUnits ? customUnits.ally : buildArmy();
+    var enemyUnits = customUnits ? customUnits.enemy : field.enemies.map(function (e) { return { t: e.t, n: e.n, name: e.name, hidden: !!e.hidden, general: !!e.general, u: e.u, v: e.v }; });
+    var eng = new BS.Engine({
+      field: field, allyUnits: allyUnits, enemyUnits: enemyUnits,
+      upgrades: App.save ? App.save.upgrades : {}, deploy: true, W: W, H: H,
+      timeLimit: 300, custom: !!customUnits
+    });
+    // place per field spec for enemies (uv from data already used), allies auto
+    if (!customUnits) autoArrange(eng.units.filter(function (u) { return u.side === 0; }), W, H);
+    else {
+      App.battleInfo.customUnits = customUnits;
+      placeCustom(eng.units.filter(function (u) { return u.side === 0; }), W, H, false);
+      placeCustom(eng.units.filter(function (u) { return u.side === 1; }), W, H, true);
+    }
+    eng.syncSoldiers();
+    App.engine = eng;
+    App.selected = null;
+    App.resultShown = false;
+    App.lastLogId = 0;
+    if (!App.renderer) App.renderer = new BS.Renderer($('#cv'));
+    App.renderer.layout(W, H, field);
+    eng.resize(W, H);
+    $('#deployBar').classList.add('on');
+    $('#cmds').style.display = 'none';
+    $('#objText').textContent = field.name + ' · ' + objectiveLabel(field);
+    $('#objSub').textContent = '아군 배치 단계 · 부대를 끌어 옮기세요';
+    buildCards();
+    updateHud(true);
+  };
+
+  function placeCustom(units, W, H, enemy) {
+    var n = units.length;
+    units.forEach(function (u, i) {
+      var row = i % 2;
+      u.x = (0.14 + 0.72 * ((Math.floor(i / 2) + 1) / (Math.ceil(n / 2) + 1))) * W;
+      u.y = enemy ? (0.12 + row * 0.08) * H : (0.83 + row * 0.08) * H;
+      u.facing = enemy ? Math.PI : 0;
+      u.order = null;
+    });
+  }
+
+  function objectiveLabel(f) {
+    if (f.objective.kind === 'breach') return '성문 파괴';
+    if (f.objective.kind === 'hold') return '거점 사수';
+    return '적 전멸';
+  }
+
+  /* ---------------- battle hud ---------------- */
+  function buildCards() {
+    var eng = App.engine;
+    var el = $('#unitCards');
+    var html = '';
+    eng.units.forEach(function (u, i) {
+      if (u.side !== 0) return;
+      html += '<button class="hcard' + (App.selected === u ? ' sel' : '') + '" data-unit="' + u.id + '">' +
+        '<div class="hcard-t"><span class="dot" style="background:' + typeColor(u.type.key) + '"></span>' + u.type.ko + (u.general ? '★' : '') + '</div>' +
+        '<div class="hcard-n">' + u.alive + '<span>명</span></div>' +
+        '<div class="hcard-m"><i style="width:' + Math.round(100 * clamp(u.morale / u.maxMorale, 0, 1)) + '%"></i></div>' +
+        '<div class="hcard-s">' + stateLabel(u) + '</div>' +
+        '</button>';
+    });
+    el.innerHTML = html;
+  }
+
+  function stateLabel(u) {
+    if (u.dead) return '전멸';
+    if (u.routing) return '패주';
+    if (u.state === 'fight') return '교전';
+    if (u.order) return u.order.kind === 'charge' ? '돌격' : u.order.kind === 'volley' ? '사격' : u.order.kind === 'retreat' ? '후퇴' : '이동';
+    return u.morale < 30 ? '동요' : '대기';
+  }
+
+  function updateCards() {
+    var eng = App.engine;
+    if (!eng) return;
+    var cards = $('#unitCards').children;
+    var idx = 0;
+    for (var i = 0; i < eng.units.length; i++) {
+      var u = eng.units[i];
+      if (u.side !== 0) continue;
+      var c = cards[idx++];
+      if (!c) continue;
+      c.className = 'hcard' + (App.selected === u ? ' sel' : '') + (u.routing || u.dead ? ' rout' : '');
+      var nn = c.querySelector('.hcard-n');
+      var v = u.dead ? 0 : u.alive;
+      if (nn.dataset.v !== String(v)) { nn.innerHTML = v + '<span>명</span>'; nn.dataset.v = String(v); }
+      var mi = c.querySelector('.hcard-m i');
+      mi.style.width = Math.round(100 * clamp(u.morale / u.maxMorale, 0, 1)) + '%';
+      mi.style.background = u.morale / u.maxMorale > 0.6 ? '#8ee08a' : u.morale / u.maxMorale > 0.3 ? '#f4cf5c' : '#f0644f';
+      var st = c.querySelector('.hcard-s');
+      var lab = stateLabel(u);
+      if (st.textContent !== lab) st.textContent = lab;
+    }
+  }
+
+  function buildCmds() {
+    var el = $('#cmds');
+    var u = App.selected;
+    if (!u || u.side !== 0 || u.dead || u.routing) {
+      el.innerHTML = '<div class="cmd-empty">' + (App.engine && App.engine.deploy ? '부대를 끌어 배치하세요' : '부대를 탭해 지휘 · 적 부대를 탭해 공격') + '</div>';
+      return;
+    }
+    var arch = u.type.key === 'arch';
+    el.innerHTML =
+      '<button class="btn primary" data-act="cmd-charge">돌격</button>' +
+      (arch ? '<button class="btn" data-act="cmd-volley">사격</button>' : '<button class="btn" data-act="cmd-hold">정지</button>') +
+      (arch ? '<button class="btn" data-act="cmd-hold">정지</button>' : '') +
+      '<button class="btn" data-act="cmd-retreat">후퇴</button>';
+  }
+
+  function updateHud(force) {
+    var eng = App.engine;
+    if (!eng) return;
+    var a = eng.strength(0), e = eng.strength(1);
+    var as = eng.startStrength(0), es = eng.startStrength(1);
+    var ab = $('#allyBar'), eb = $('#enemyBar');
+    if (ab) ab.style.width = Math.round(100 * a.men / Math.max(1, as)) + '%';
+    if (eb) eb.style.width = Math.round(100 * e.men / Math.max(1, es)) + '%';
+    var am = $('#allyMen'), em = $('#enemyMen');
+    if (am.textContent !== String(a.men)) am.textContent = a.men;
+    if (em.textContent !== String(e.men)) em.textContent = e.men;
+    // log
+    var logs = eng.comments.slice(-3);
+    var el = $('#hudLog');
+    var sig = logs.length + ':' + (logs.length ? logs[logs.length - 1].text : '');
+    if (el.dataset.sig !== sig) {
+      el.dataset.sig = sig;
+      el.innerHTML = logs.map(function (c) {
+        return '<div class="log-line ' + c.kind + '">' + (c.t ? Math.floor(c.t / 60) + ':' + ('0' + Math.floor(c.t % 60)).slice(-2) + ' ' : '') + c.text + '</div>';
+      }).join('');
+    }
+    updateCards();
+    if (force) buildCards();
+  }
+
+  function tickHud(dt) {
+    var now = performance.now();
+    if (now - App.lastHud > 120) {
+      App.lastHud = now;
+      updateHud(false);
+    }
+    if (App.engine && App.engine.deploy) {
+      var u = App.selected;
+      $('#objSub').textContent = u ? (u.name + ' · ' + u.alive + '명 배치 중') : '아군 배치 단계 · 부대를 끌어 옮기세요';
+    }
+  }
+
+  /* ---------------- battle input ---------------- */
+  function stagePos(ev) {
+    var r = $('#cv').getBoundingClientRect();
+    return { x: ev.clientX - r.left, y: ev.clientY - r.top };
+  }
+
+  function hitUnit(x, y) {
+    var eng = App.engine;
+    var best = null, bd = 1e9;
+    for (var i = 0; i < eng.units.length; i++) {
+      var u = eng.units[i];
+      if (u.dead) continue;
+      if (u.hidden && u.side === 1 && !u.hiddenSeen) continue;
+      var rr = Math.max(u.radius * 1.05, 22);
+      var d = Math.sqrt((x - u.x) * (x - u.x) + (y - u.y) * (y - u.y));
+      if (d < rr && d < bd) { bd = d; best = u; }
+    }
+    return best;
+  }
+
+  function hitGate(x, y) {
+    var g = App.engine && App.engine.gate;
+    if (!g || g.broken) return false;
+    var W = App.engine.W, H = App.engine.H;
+    return x > g.x0 * W - 8 && x < g.x1 * W + 8 && y > g.y0 * H - 14 && y < g.y1 * H + 14;
+  }
+
+  function selectUnit(u) {
+    App.selected = u;
+    buildCards();
+    buildCmds();
+    if (App.audio) App.audio.click();
+  }
+
+  function issueTap(x, y, target) {
+    var eng = App.engine, u = App.selected;
+    if (eng.deploy) {
+      if (target && target.side === 0) selectUnit(target);
+      return;
+    }
+    if (!u) {
+      if (target) selectUnit(target);
+      return;
+    }
+    if (u.dead || u.routing) return;
+    if (target && target.side === 1) {
+      if (u.type.key === 'arch') {
+        eng.order(u, 'volley', target.x, target.y, target);
+        App.audio.bow();
+      } else {
+        if (u.type.key === 'cav' && App.audio) App.audio.charge();
+        eng.order(u, 'charge', target.x, target.y, target);
+      }
+      selectUnit(u);
+      return;
+    }
+    if (target && target.side === 0) { selectUnit(target); return; }
+    if (hitGate(x, y)) { eng.attackGate(u); selectUnit(u); return; }
+    eng.order(u, 'move', x, y, null);
+    selectUnit(u);
+  }
+
+  function bindStage() {
+    var cv = $('#cv');
+    cv.addEventListener('pointerdown', function (ev) {
+      ev.preventDefault();
+      if (!App.engine) return;
+      App.audio.resume();
+      var p = stagePos(ev);
+      var target = hitUnit(p.x, p.y);
+      App.dragStart = p; App.dragMoved = false;
+      cv.setPointerCapture(ev.pointerId);
+      if (target && target.side === 0 && !App.engine.deploy) selectUnit(target);
+      if (target) App.dragUnit = target;
+      if (App.engine.deploy && target && target.side === 1) App.dragUnit = null;
+    });
+    cv.addEventListener('pointermove', function (ev) {
+      if (!App.engine || !App.dragStart) return;
+      var p = stagePos(ev);
+      var dx = p.x - App.dragStart.x, dy = p.y - App.dragStart.y;
+      if (!App.dragMoved && dx * dx + dy * dy > 170) App.dragMoved = true;
+      if (!App.dragMoved) return;
+      var eng = App.engine;
+      if (eng.deploy) {
+        var u = App.dragUnit;
+        if (u && u.side === 0) {
+          u.x = clamp(p.x, 20, eng.W - 20);
+          u.y = clamp(p.y, eng.H * 0.55, eng.H - 12);
+          u.order = null;
+          App.selected = u;
+        }
+        return;
+      }
+      var sel = App.selected;
+      if (!sel || sel.dead) return;
+      var tgt = hitUnit(p.x, p.y);
+      var kind = 'move';
+      if (tgt && tgt.side === 1) kind = sel.type.key === 'arch' ? 'volley' : 'charge';
+      App.dragArrow = { kind: kind, tx: p.x, ty: p.y, target: tgt && tgt.side === 1 ? tgt : null };
+    });
+    var end = function (ev) {
+      if (!App.engine || !App.dragStart) return;
+      var p = stagePos(ev);
+      var eng = App.engine;
+      if (App.dragMoved && eng.deploy) {
+        App.audio.click();
+      } else if (App.dragMoved && App.dragArrow) {
+        var sel = App.selected;
+        if (sel && !sel.dead && !sel.routing) {
+          var a = App.dragArrow;
+          if (a.target) {
+            if (a.kind === 'volley') eng.order(sel, 'volley', a.tx, a.ty, a.target);
+            else eng.order(sel, 'charge', a.tx, a.ty, a.target);
+            if (a.kind === 'charge' && App.audio) App.audio.charge();
+          } else if (hitGate(p.x, p.y)) eng.attackGate(sel);
+          else eng.order(sel, 'move', p.x, p.y, null);
+          buildCmds();
+        }
+      } else {
+        issueTap(p.x, p.y, hitUnit(p.x, p.y));
+      }
+      App.dragStart = null; App.dragArrow = null; App.dragUnit = null; App.dragMoved = false;
+    };
+    cv.addEventListener('pointerup', end);
+    cv.addEventListener('pointercancel', function () { App.dragStart = null; App.dragArrow = null; App.dragUnit = null; App.dragMoved = false; });
+  }
+
+  /* ---------------- battle control ---------------- */
+  App.startBattle = function () {
+    var eng = App.engine;
+    if (!eng) return;
+    eng.deploy = false;
+    eng.units.forEach(function (u) {
+      u.state = 'idle';
+      if (u.side === 0) u.order = null;
+    });
+    // enemies advance on distinct targets, swinging toward the flanks
+    var foes = eng.units.filter(function (u) { return u.side === 0 && !u.dead && !u.routing; });
+    var load = {};
+    foes.forEach(function (a) { load[a.id] = 0; });
+    var mine = eng.units.filter(function (u) { return u.side === 1 && !u.dead; });
+    mine.sort(function (a, b) { return a.x - b.x; });
+    mine.forEach(function (u, idx) {
+      var best = null, bd = 1e9;
+      foes.forEach(function (a) {
+        var d = Math.sqrt(Math.pow(a.x - u.x, 2) + Math.pow(a.y - u.y, 2)) + load[a.id] * 120;
+        if (d < bd) { bd = d; best = a; }
+      });
+      if (!best) return;
+      load[best.id] = (load[best.id] || 0) + 1;
+      if (u.type.key === 'arch') {
+        eng.order(u, 'volley', best.x, best.y, best);
+        return;
+      }
+      // approach with a lateral offset so the line spreads instead of stacking
+      var side = idx % 2 === 0 ? 1 : -1;
+      var ox = (u.radius + best.radius) * 0.75 * side * (u.type.key === 'cav' ? 1 : 0.6);
+      eng.order(u, u.type.key === 'cav' ? 'charge' : 'move', best.x + ox, best.y + 26, u.type.key === 'cav' ? best : null);
+    });
+    $('#deployBar').classList.remove('on');
+    $('#cmds').style.display = '';
+    $('#objSub').textContent = objectiveLabel(App.battleInfo.field) + ' · ' + (App.battleInfo.field.tip || '');
+    buildCmds();
+    showHint('부대를 탭해 지휘 · 적 부대를 탭하면 돌격', 3200);
+    App.audio.resume();
+    App.audio.horn();
+  };
+
+  var hintT = 0;
+  function showHint(text, ms) {
+    var el = $('#stageHint');
+    el.textContent = text;
+    el.classList.add('on');
+    clearTimeout(hintT);
+    hintT = setTimeout(function () { el.classList.remove('on'); }, ms || 2600);
+  }
+
+  function togglePause() {
+    var eng = App.engine;
+    if (!eng || eng.over) return;
+    eng.paused = !eng.paused;
+    $('#pauseBtn').textContent = eng.paused ? '▶' : '❚❚';
+    if (eng.paused) showHint('일시정지 · 명령을 내릴 수 있다', 2000);
+  }
+
+  function toggleSpeed() {
+    var eng = App.engine;
+    if (!eng) return;
+    eng.speed = eng.speed === 1 ? 2 : 1;
+    $('#speedBtn').textContent = eng.speed + '×';
+  }
+
+  function openSheet(html, cls) {
+    var ov = $('#overlay');
+    ov.innerHTML = '<div class="sheet ' + (cls || '') + '">' + html + '</div>';
+    ov.classList.add('on');
+  }
+  function closeSheet() { $('#overlay').classList.remove('on'); }
+
+  /* ---------------- results ---------------- */
+  function showResult() {
+    var eng = App.engine, r = eng.result;
+    App.resultShown = true;
+    var isCampaign = !App.battleInfo.custom;
+    var win = r.win;
+    if (isCampaign && App.save) {
+      if (win) {
+        if (App.save.cleared.indexOf(App.battleInfo.field.id) < 0) {
+          App.save.cleared.push(App.battleInfo.field.id);
+          if (App.battleInfo.idx === App.save.progress) App.save.progress = Math.min(BS.FIELDS.length, App.save.progress + 1);
+        }
+        App.save.gold += r.gold;
+        // casualties
+        var i = 0;
+        App.save.units.forEach(function (u) {
+          var eu = eng.units.filter(function (x) { return x.side === 0; })[i];
+          if (eu) {
+            var ratio = eu.alive / Math.max(1, eu.startN);
+            u.n = Math.max(1, Math.round(u.n * ratio));
+            u.maxN = Math.max(u.maxN || u.n, u.n);
+          }
+          i++;
+        });
+      }
+      storeSave();
+    }
+    var html = '<div class="sub">' + App.battleInfo.field.en + '</div>' +
+      '<h2>' + (win ? '승리' : '패배') + '</h2>' +
+      '<div class="kv"><span>전과</span><b>' + (win ? r.reason : r.reason) + '</b></div>' +
+      '<div class="kv"><span>아군 잔존</span><b>' + r.allyMen + ' / ' + r.allyStart + '명</b></div>' +
+      '<div class="kv"><span>적군 잔존</span><b>' + r.enemyMen + ' / ' + r.enemyStart + '명</b></div>' +
+      '<div class="kv"><span>적 처치</span><b>' + r.killed + '명</b></div>' +
+      '<div class="kv"><span>아군 손실</span><b>' + r.lost + '명</b></div>' +
+      '<div class="kv"><span>패주시킨 부대</span><b>' + r.routed + '개</b></div>' +
+      '<div class="kv"><span>사격 · 돌격</span><b>' + r.volleys + '회 · ' + r.charges + '회</b></div>' +
+      '<div class="kv"><span>전투 시간</span><b>' + Math.floor(r.time / 60) + '분 ' + (r.time % 60) + '초</b></div>' +
+      '<div class="reward">◆ ' + r.gold + (isCampaign ? ' 골드 획득' : ' (연습 전투)') + '</div>' +
+      '<div class="sheet-btns">' +
+      (isCampaign ? '<button class="btn btn-ghost" data-act="to-map">전역 지도</button><button class="btn btn-seal" data-act="next">' + (win ? '다음 전장' : '다시 도전') + '</button>'
+        : '<button class="btn btn-ghost" data-act="to-title">타이틀</button><button class="btn btn-seal" data-act="retry-custom">다시</button>') +
+      '</div>';
+    openSheet(html, win ? 'win' : 'lose');
+    App.audio.init();
+    if (win) App.audio.win(); else App.audio.lose();
+  }
+
+  /* ---------------- custom ---------------- */
+  function renderCustom() {
+    var c = App.custom;
+    $('#fieldGrid').innerHTML = BS.FIELDS.map(function (f) {
+      return '<button class="fcard' + (c.field === f.id ? ' sel' : '') + '" data-field="' + f.id + '"><div class="fcard-n">' + f.name + '</div><div class="fcard-e">' + f.en + '</div></button>';
+    }).join('');
+    $('#allyPreset').innerHTML = Object.keys(BS.PRESETS).map(function (k) {
+      return '<button data-ap="' + k + '" class="' + (c.allyPreset === k ? 'sel' : '') + '">' + BS.PRESETS[k].ko + '</button>';
+    }).join('');
+    $('#enemyPreset').innerHTML = Object.keys(BS.PRESETS).map(function (k) {
+      return '<button data-ep="' + k + '" class="' + (c.enemyPreset === k ? 'sel' : '') + '">' + BS.PRESETS[k].ko + '</button>';
+    }).join('');
+    $('#allySize').value = c.ally; $('#enemySize').value = c.enemy;
+    $('#allySizeVal').textContent = c.ally; $('#enemySizeVal').textContent = c.enemy;
+    $('#customHint').textContent = '전장 · ' + (BS.FIELD_BY_ID[c.field] || BS.FIELDS[0]).name;
+  }
+
+  function presetArmy(key, total, side) {
+    var mix = BS.PRESETS[key].mix;
+    var wsum = mix.reduce(function (a, m) { return a + m[1]; }, 0);
+    var list = [], acc = 0;
+    mix.forEach(function (m) {
+      acc += m[1];
+      var n = Math.max(4, Math.round(total * m[1] / wsum));
+      list.push({ t: m[0], n: n, name: BS.TYPES[m[0]].ko + ' ' + (list.length + 1), level: 1 });
+    });
+    // trim/add to hit total
+    var cur = list.reduce(function (a, u) { return a + u.n; }, 0);
+    var diff = total - cur;
+    var i = 0;
+    while (diff !== 0 && list.length) {
+      var u = list[i % list.length];
+      var step = diff > 0 ? 1 : -1;
+      if (u.n + step >= 4) { u.n += step; diff -= step; }
+      i++;
+      if (i > 400) break;
+    }
+    if (total >= 70) {
+      list.push({ t: 'guard', n: Math.max(5, Math.round(total * 0.06)), name: '장군', general: true, level: 1 });
+    }
+    return list;
+  }
+
+  function startCustom() {
+    var c = App.custom;
+    var field = BS.FIELD_BY_ID[c.field] || BS.FIELDS[0];
+    var ally = presetArmy(c.allyPreset, c.ally, 0);
+    var enemy = presetArmy(c.enemyPreset, c.enemy, 1);
+    App.save = App.save || loadSave() || freshSave();
+    App.deployBattle(BS.FIELDS.indexOf(field), { ally: ally, enemy: enemy });
+    App.battleInfo.custom = true;
+  }
+
+  /* ---------------- clicks ---------------- */
+  function onAction(ev) {
+    var t = ev.target.closest ? ev.target.closest('[data-act]') : null;
+    if (!t || t.disabled) return;
+    var act = t.getAttribute('data-act');
+    var eng = App.engine;
+    App.audio && App.audio.resume();
+    switch (act) {
+      case 'campaign':
+        App.save = freshSave(); storeSave();
+        App.mapSel = 0; show('map'); App.audio.click(); break;
+      case 'continue':
+        App.save = loadSave(); if (!App.save) App.save = freshSave();
+        App.mapSel = Math.min(App.save.progress, BS.FIELDS.length - 1);
+        show('map'); break;
+      case 'custom': App.save = App.save || loadSave() || freshSave(); show('custom'); break;
+      case 'help': show('help'); break;
+      case 'close-help': show('title'); break;
+      case 'to-title': show('title'); break;
+      case 'to-map': closeSheet(); if (!App.save) App.save = loadSave() || freshSave(); show('map'); break;
+      case 'to-army': show('army'); break;
+      case 'army': show('army'); break;
+      case 'deploy':
+        App.deployBattle(App.mapSel, null); break;
+      case 'deploy-sel':
+        closeSheet(); App.mapSel = +t.dataset.i; App.deployBattle(App.mapSel, null); break;
+      case 'sound':
+        App.mute = !App.mute; if (App.audio) App.audio.setMuted(App.mute);
+        renderTitleBtns(); break;
+      case 'pause': togglePause(); break;
+      case 'speed': toggleSpeed(); break;
+      case 'menu': openMenu(); break;
+      case 'close-ov': closeSheet(); break;
+      case 'start-battle': closeSheet(); App.startBattle(); break;
+      case 'auto': autoArrange(eng.units.filter(function (u) { return u.side === 0; }), eng.W, eng.H); eng.syncSoldiers(); break;
+      case 'face-left': setFacing(-0.7); break;
+      case 'face-up': setFacing(0); break;
+      case 'face-right': setFacing(0.7); break;
+      case 'cmd-charge': cmdCharge(); break;
+      case 'cmd-volley': cmdVolley(); break;
+      case 'cmd-hold': cmdHold(); break;
+      case 'cmd-retreat': cmdRetreat(); break;
+      case 'next': closeSheet();
+        if (eng && eng.result && eng.result.win) {
+          App.mapSel = Math.min(BS.FIELDS.length - 1, App.battleInfo.idx + 1);
+        }
+        show('map'); break;
+      case 'retry-custom': closeSheet(); startCustom(); break;
+      case 'fill': fillUnit(+t.dataset.i); break;
+      case 'train': trainUnit(+t.dataset.i); break;
+      case 'swap': unitTypeDialog(+t.dataset.i, false); break;
+      case 'recruit': unitTypeDialog(-1, true); break;
+      case 'pick-type': pickType(+t.dataset.i, t.dataset.t, t.dataset.new === '1'); break;
+      case 'dismiss': dismissUnit(+t.dataset.i); break;
+      case 'upg': buyUpgrade(t.dataset.k); break;
+      case 'restart': closeSheet(); App.deployBattle(App.battleInfo.idx, App.battleInfo.customUnits || null); break;
+      case 'surrender': closeSheet(); if (eng) { eng.finish(false, '항복'); } break;
+    }
+  }
+
+  function setFacing(a) {
+    var eng = App.engine;
+    if (!eng) return;
+    var list = App.selected && App.selected.side === 0 ? [App.selected] : eng.units.filter(function (u) { return u.side === 0; });
+    list.forEach(function (u) { u.facing = a; });
+  }
+
+  function nearestEnemyTo(u) {
+    var eng = App.engine, best = null, bd = 1e9;
+    eng.units.forEach(function (o) {
+      if (o.side === 1 && !o.dead && !o.routing) {
+        var d = Math.sqrt((o.x - u.x) * (o.x - u.x) + (o.y - u.y) * (o.y - u.y));
+        if (d < bd) { bd = d; best = o; }
+      }
+    });
+    return best;
+  }
+  function cmdCharge() {
+    var u = App.selected, eng = App.engine;
+    if (!u) return;
+    var t = nearestEnemyTo(u);
+    if (t) { eng.order(u, 'charge', t.x, t.y, t); if (u.type.key === 'cav') App.audio.charge(); }
+    selectUnit(u);
+  }
+  function cmdVolley() {
+    var u = App.selected, eng = App.engine;
+    if (!u) return;
+    var t = nearestEnemyTo(u);
+    if (t) { eng.order(u, 'volley', t.x, t.y, t); App.audio.bow(); }
+    selectUnit(u);
+  }
+  function cmdHold() {
+    var u = App.selected, eng = App.engine;
+    if (!u) return;
+    eng.order(u, 'hold', u.x, u.y, null);
+    selectUnit(u);
+  }
+  function cmdRetreat() {
+    var u = App.selected, eng = App.engine;
+    if (!u) return;
+    eng.order(u, 'move', u.x, eng.H * 0.97, null);
+    eng.commentary(u.name + ', 후퇴.', 'ally', u);
+    selectUnit(u);
+  }
+
+  function openMenu() {
+    openSheet('<div class="sub">BATTLE</div><h2>전투 메뉴</h2>' +
+      '<div class="sheet-btns" style="flex-direction:column">' +
+      '<button class="btn btn-ghost" data-act="close-ov">계속</button>' +
+      '<button class="btn btn-ghost" data-act="restart">전투 다시 시작</button>' +
+      '<button class="btn btn-seal" data-act="surrender">항복하고 나가기</button>' +
+      '</div>');
+  }
+
+  /* ---------------- army ops ---------------- */
+  function fillUnit(i) {
+    var u = App.save.units[i]; if (!u) return;
+    var miss = Math.max(0, (u.maxN || u.n) - u.n);
+    var cost = Math.round(miss * BS.COST.perMan[u.t]);
+    if (miss <= 0 || App.save.gold < cost) return;
+    App.save.gold -= cost; u.n += miss;
+    storeSave(); renderArmy(); App.audio.click();
+  }
+  function trainUnit(i) {
+    var u = App.save.units[i]; if (!u) return;
+    if (u.level >= 3) return;
+    var cost = BS.COST.train[u.level + 1];
+    if (App.save.gold < cost) return;
+    App.save.gold -= cost; u.level++;
+    storeSave(); renderArmy(); App.audio.horn();
+  }
+  function pickType(i, t, isNew) {
+    if (isNew) {
+      var cost = BS.COST.recruit[t];
+      if (App.save.gold < cost) return;
+      App.save.gold -= cost;
+      var n = Math.max(8, Math.round(260 / (BS.COST.recruit[t] / 10)));
+      App.save.units.push({ t: t, n: 12, maxN: 12, level: 0, name: (App.save.units.length + 1) + ' ' + BS.TYPES[t].ko + '대' });
+    } else {
+      if (App.save.gold < BS.COST.swap) return;
+      App.save.gold -= BS.COST.swap;
+      var u = App.save.units[i];
+      u.t = t; u.level = 0;
+      if (t === 'guard') u.general = true; else u.general = false;
+    }
+    closeSheet(); storeSave(); renderArmy(); App.audio.click();
+  }
+  function dismissUnit(i) {
+    if (App.save.units.length <= 3) return;
+    App.save.units.splice(i, 1);
+    storeSave(); renderArmy();
+  }
+  function buyUpgrade(k) {
+    var up = BS.UPGRADES.filter(function (u) { return u.key === k; })[0];
+    if (!up) return;
+    var lv = App.save.upgrades[k] || 0;
+    if (lv >= up.max) return;
+    var cost = up.cost[lv];
+    if (App.save.gold < cost) return;
+    App.save.gold -= cost;
+    App.save.upgrades[k] = lv + 1;
+    storeSave(); renderArmy(); App.audio.horn();
+  }
+
+  /* ---------------- init ---------------- */
+  function resize() {
+    var vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    document.documentElement.style.setProperty('--vh', vh + 'px');
+    if (App.screen === 'title') layoutTitle();
+    if (App.screen === 'battle' && App.engine) {
+      var stage = $('#stage');
+      var W = stage.clientWidth, H = stage.clientHeight;
+      if (W < 20 || H < 20) return;
+      if (Math.abs(W - App.engine.W) > 2 || Math.abs(H - App.engine.H) > 2) {
+        App.renderer.layout(W, H, App.battleInfo.field);
+        App.engine.resize(W, H);
+      }
+    }
+  }
+
+  function loop(ts) {
+    var dt = Math.min(0.05, (ts - (App.lastTs || ts)) / 1000);
+    App.lastTs = ts;
+    if (App.screen === 'title') drawTitle(dt);
+    if (App.screen === 'battle' && App.engine) {
+      App.engine.update(dt);
+      App.renderer.draw(App.engine, App, dt);
+      tickHud(dt);
+      // audio tick
+      var eng = App.engine;
+      if (!eng.paused && !eng.over) {
+        var men = eng.soldiers.length;
+        App.audio.tick(dt, 0);
+        // random clash sounds near combat
+        if (Math.random() < dt * 3) App.audio.clang();
+      }
+      if (eng.over && !App.resultShown) {
+        if (!eng._overAt) eng._overAt = performance.now();
+        if (performance.now() - eng._overAt > 850) showResult();
+      }
+    }
+    requestAnimationFrame(loop);
+  }
+
+  /* ---------------- boot ---------------- */
+  function boot() {
+    App.audio = new BS.Audio();
+    App.mute = localStorage.getItem('bs.mute') === '1';
+    App.audio.setMuted(App.mute);
+    App.save = loadSave();
+    // events
+    document.addEventListener('click', onAction);
+    document.addEventListener('click', function (ev) {
+      var node = ev.target.closest ? ev.target.closest('[data-map]') : null;
+      if (node) {
+        App.mapSel = +node.getAttribute('data-map');
+        if (App.mapSel > (App.save ? App.save.progress : 0)) { App.audio.click(); return; }
+        App.audio.click();
+        openFieldSheet(App.mapSel);
+        return;
+      }
+      var fcard = ev.target.closest ? ev.target.closest('[data-field]') : null;
+      if (fcard) { App.custom.field = fcard.getAttribute('data-field'); renderCustom(); return; }
+      var ap = ev.target.closest ? ev.target.closest('[data-ap]') : null;
+      if (ap) { App.custom.allyPreset = ap.getAttribute('data-ap'); renderCustom(); return; }
+      var ep = ev.target.closest ? ev.target.closest('[data-ep]') : null;
+      if (ep) { App.custom.enemyPreset = ep.getAttribute('data-ep'); renderCustom(); return; }
+      var uc = ev.target.closest ? ev.target.closest('[data-unit]') : null;
+      if (uc) {
+        var id = +uc.getAttribute('data-unit');
+        var u = App.engine.units.filter(function (x) { return x.id === id; })[0];
+        if (u) { selectUnit(u); showHint(u.name + ' · 사기 ' + Math.round(u.morale) + ' / ' + Math.round(u.maxMorale), 1800); }
+        return;
+      }
+    });
+    $('#allySize').addEventListener('input', function (e) {
+      App.custom.ally = +e.target.value; $('#allySizeVal').textContent = App.custom.ally;
+    });
+    $('#enemySize').addEventListener('input', function (e) {
+      App.custom.enemy = +e.target.value; $('#enemySizeVal').textContent = App.custom.enemy;
+    });
+    document.querySelectorAll('[data-act="start-custom"]').forEach(function (b) {
+      b.addEventListener('click', function (e) { e.stopPropagation(); startCustom(); });
+    });
+    bindStage();
+    window.addEventListener('resize', resize);
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
+    document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+    initTitle();
+    show('title');
+    resize();
+    requestAnimationFrame(loop);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+
+})(window.BS);

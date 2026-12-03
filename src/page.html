@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#f2e8d5">
+<title>바둑돌 전장 · BATTLE STONES</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ TITLE ============ -->
+  <section class="screen" id="scr-title">
+    <canvas id="titleCv"></canvas>
+    <div class="title-wrap">
+      <div class="title-kicker">대규모 실시간 전술 · 60 ~ 300명</div>
+      <h1 class="title-logo">바둑돌 전장</h1>
+      <div class="title-en">BATTLE&nbsp;STONES</div>
+      <div class="title-rule"><i></i><span>◆</span><i></i></div>
+      <p class="title-lead">바둑돌에 새긴 얼굴 하나가 병사 하나.<br>부대를 끌어 사기를 꺾고 전선을 무너뜨려라.</p>
+      <div class="title-btns">
+        <button class="btn btn-seal btn-lg" data-act="campaign">전역 시작</button>
+        <button class="btn btn-ghost" data-act="continue" id="btnContinue">이어서</button>
+        <button class="btn btn-ghost" data-act="custom">커스텀 전투</button>
+        <button class="btn btn-ghost btn-sm" data-act="help">조작법</button>
+      </div>
+      <div class="title-foot">
+        <button class="chip-btn" data-act="sound" id="soundBtn">소리 켬</button>
+        <span class="ver">v1.0</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CAMPAIGN MAP ============ -->
+  <section class="screen" id="scr-map">
+    <div class="topbar">
+      <button class="ibtn" data-act="to-title">‹</button>
+      <div class="topbar-t">전역 · 여명 전쟁</div>
+      <div class="gold"><i>◆</i><span id="goldVal">0</span></div>
+    </div>
+    <div class="map-body">
+      <div class="map-path" id="mapPath"></div>
+      <div class="map-side" id="mapSide"></div>
+    </div>
+    <div class="bottombar">
+      <div class="army-sum" id="armySum"></div>
+      <button class="btn btn-ghost" data-act="army">군단 편성</button>
+    </div>
+  </section>
+
+  <!-- ============ ARMY ============ -->
+  <section class="screen" id="scr-army">
+    <div class="topbar">
+      <button class="ibtn" data-act="to-map">‹</button>
+      <div class="topbar-t">군단 편성</div>
+      <div class="gold"><i>◆</i><span id="goldVal2">0</span></div>
+    </div>
+    <div class="army-body">
+      <div class="army-list" id="armyList"></div>
+      <div class="army-upg" id="armyUpg"></div>
+    </div>
+    <div class="bottombar">
+      <div class="hint" id="armyHint">부대를 눌러 증원·훈련하세요.</div>
+      <button class="btn btn-seal" data-act="to-map">돌아가기</button>
+    </div>
+  </section>
+
+  <!-- ============ BATTLE / DEPLOY ============ -->
+  <section class="screen" id="scr-battle">
+    <div class="hud-top">
+      <div class="ht-row">
+        <button class="ibtn ibtn-dark" data-act="pause" id="pauseBtn">❚❚</button>
+        <div class="ht-mid">
+          <div class="ht-obj" id="objText">전투</div>
+          <div class="ht-sub" id="objSub"></div>
+        </div>
+        <button class="ibtn ibtn-dark" data-act="speed" id="speedBtn">1×</button>
+        <button class="ibtn ibtn-dark" data-act="menu" id="menuBtn">≡</button>
+      </div>
+      <div class="ht-bars">
+        <div class="ht-side ally"><span id="allyMen">0</span><div class="ht-bar"><i id="allyBar"></i></div></div>
+        <div class="ht-side enemy"><div class="ht-bar"><i id="enemyBar"></i></div><span id="enemyMen">0</span></div>
+      </div>
+    </div>
+    <div id="stage"><canvas id="cv"></canvas>
+      <div class="stage-hint" id="stageHint"></div>
+    </div>
+    <div class="hud-bot">
+      <div class="hud-log" id="hudLog"></div>
+      <div class="hud-cards" id="unitCards"></div>
+      <div class="hud-cmds" id="cmds"></div>
+      <div class="hud-deploy" id="deployBar">
+        <div class="dep-row">
+          <button class="btn btn-ghost btn-sm" data-act="auto">자동 정렬</button>
+          <button class="btn btn-ghost btn-sm" data-act="face-left">◀ 좌향</button>
+          <button class="btn btn-ghost btn-sm" data-act="face-up">▲ 정면</button>
+          <button class="btn btn-ghost btn-sm" data-act="face-right">우향 ▶</button>
+        </div>
+        <button class="btn btn-seal btn-wide" data-act="start-battle">전투 개시</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CUSTOM ============ -->
+  <section class="screen" id="scr-custom">
+    <div class="topbar">
+      <button class="ibtn" data-act="to-title">‹</button>
+      <div class="topbar-t">커스텀 전투</div>
+      <div></div>
+    </div>
+    <div class="custom-body">
+      <div class="cust-sec">
+        <div class="sec-label">전장</div>
+        <div class="field-grid" id="fieldGrid"></div>
+      </div>
+      <div class="cust-sec">
+        <div class="sec-label">아군 <b id="allySizeVal">90</b>명</div>
+        <input type="range" id="allySize" min="50" max="150" step="10" value="90" class="rng">
+        <div class="seg" id="allyPreset"></div>
+      </div>
+      <div class="cust-sec">
+        <div class="sec-label">적군 <b id="enemySizeVal">90</b>명</div>
+        <input type="range" id="enemySize" min="50" max="150" step="10" value="90" class="rng">
+        <div class="seg" id="enemyPreset"></div>
+      </div>
+    </div>
+    <div class="bottombar">
+      <div class="hint" id="customHint">전장과 규모를 고르세요.</div>
+      <button class="btn btn-seal" data-act="start-custom">전투 개시</button>
+    </div>
+  </section>
+
+  <!-- ============ HELP ============ -->
+  <section class="screen" id="scr-help">
+    <div class="topbar">
+      <button class="ibtn" data-act="close-help">‹</button>
+      <div class="topbar-t">조작법</div>
+      <div></div>
+    </div>
+    <div class="help-body">
+      <div class="help-card">
+        <h3>부대 지휘</h3>
+        <p><b>부대를 탭</b> → 선택. <b>빈 땅을 탭</b> → 이동. <b>적 부대를 탭</b> → 돌격(기병) 또는 사격(궁수).</p>
+        <p><b>부대에서 땅으로 끌기</b> → 전술 화살표를 그어 명령. 일시정지 중에도 된다.</p>
+      </div>
+      <div class="help-card">
+        <h3>사기와 패주</h3>
+        <p>측면·후방에서 맞으면 사기가 급격히 떨어진다. 사기가 0이 되면 부대가 <b>패주</b>하고, 옆 부대까지 흔들린다.</p>
+        <p><b>창병</b>은 기병 돌격을 막고, <b>기병</b>은 측면 돌격이 핵심, <b>궁수</b>는 멀리서 사기를 깎는다.</p>
+      </div>
+      <div class="help-card">
+        <h3>지형</h3>
+        <p>숲은 화살을 막고 적을 숨긴다. 강은 다리로만 건넌다. 진창은 기병 돌격을 죽인다. 고지에 선 부대는 강해진다.</p>
+      </div>
+      <div class="help-card">
+        <h3>전역</h3>
+        <p>8개 전장을 차례로 돌파한다. 전투 사이에 골드로 부대를 증원·훈련하고 군단을 키운다.</p>
+      </div>
+    </div>
+    <div class="bottombar"><button class="btn btn-seal btn-wide" data-act="close-help">닫기</button></div>
+  </section>
+
+  <div class="overlay" id="overlay"></div>
+</div>
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="render.js"></script>
+<script src="audio.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
