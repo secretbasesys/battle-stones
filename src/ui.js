@@ -25,7 +25,7 @@ window.BS = window.BS || {};
   /* ---------------- save ---------------- */
   function freshSave() {
     return {
-      gold: 180, progress: 0, cleared: [], upgrades: { ranks: 1 },
+      gold: 180, progress: 0, cleared: [], upgrades: { ranks: 1 }, ascension: 0,
       units: [
         { t: 'inf', n: 12, maxN: 12, level: 0, name: '1 보병대' },
         { t: 'inf', n: 12, maxN: 12, level: 0, name: '2 보병대' },
@@ -177,6 +177,8 @@ window.BS = window.BS || {};
   function renderMap() {
     App.save = App.save || loadSave() || freshSave();
     $('#goldVal').textContent = fmt(App.save.gold);
+    var tt = document.querySelector('#scr-map .topbar-t');
+    if (tt) tt.textContent = '전역 · 여명 전쟁' + ((App.save.ascension || 0) > 0 ? ' · 승천 ' + App.save.ascension : '');
     var html = '';
     BS.FIELDS.forEach(function (f, i) {
       var done = App.save.cleared.indexOf(f.id) >= 0;
@@ -354,7 +356,14 @@ window.BS = window.BS || {};
       W = window.innerWidth; H = window.innerHeight - 160;
     }
     var allyUnits = customUnits ? customUnits.ally : buildArmy();
-    var enemyUnits = customUnits ? customUnits.enemy : field.enemies.map(function (e) { return { t: e.t, n: e.n, name: e.name, hidden: !!e.hidden, general: !!e.general, u: e.u, v: e.v }; });
+    var asc = (App.save && App.save.ascension) || 0;
+    var enemyUnits = customUnits ? customUnits.enemy : field.enemies.map(function (e) {
+      return {
+        t: e.t, n: Math.round(e.n * (1 + asc * 0.12)), name: e.name, hidden: !!e.hidden,
+        general: !!e.general, u: e.u, v: e.v, level: Math.min(3, Math.floor(asc / 3))
+      };
+    });
+    if (asc > 0 && App.battleInfo) App.battleInfo.asc = asc;
     var eng = new BS.Engine({
       field: field, allyUnits: allyUnits, enemyUnits: enemyUnits,
       upgrades: App.save ? App.save.upgrades : {}, deploy: true, W: W, H: H,
@@ -767,6 +776,24 @@ window.BS = window.BS || {};
       }
       storeSave();
     }
+    var allClear = win && isCampaign && App.save && App.save.cleared.length >= BS.FIELDS.length;
+    if (allClear) {
+      var asc = App.save.ascension || 0;
+      openSheet('<div class="sub">ALL CLEAR · ' + (asc > 0 ? '승천 ' + asc : '전역') + '</div>' +
+        '<h2>전역 완료</h2>' +
+        '<div class="mn-brief" style="font-size:12.5px;margin:6px 0 10px">여덟 전장을 모두 돌파했다. ' +
+        (asc > 0 ? '승천 ' + asc + '의 적은 더 크고 단단하다.' : '이제 더 강한 적과 다시 싸울 수 있다.') + '</div>' +
+        '<div class="kv"><span>최종 전투 잔존</span><b>' + r.allyMen + ' / ' + r.allyStart + '명</b></div>' +
+        '<div class="kv"><span>적 처치</span><b>' + r.killed + '명</b></div>' +
+        '<div class="reward">◆ ' + r.gold + ' 골드 획득</div>' +
+        '<div class="sheet-btns">' +
+        '<button class="btn btn-ghost" data-act="to-map">전역 지도</button>' +
+        '<button class="btn btn-seal" data-act="ascend">승천 ' + (asc + 1) + ' 시작</button>' +
+        '</div>', 'win');
+      App.resultShown = true;
+      if (App.audio) { App.audio.win(); }
+      return;
+    }
     var html = '<div class="sub">' + App.battleInfo.field.en + '</div>' +
       '<h2>' + (win ? '승리' : '패배') + '</h2>' +
       '<div class="kv"><span>전과</span><b>' + (win ? r.reason : r.reason) + '</b></div>' +
@@ -892,6 +919,18 @@ window.BS = window.BS || {};
       case 'focus':
         if (eng && eng.focusFire(App.selected)) { App.audio.bow(); showHint('집중 사격 8초', 1600); }
         else showHint('집중 사격 쿨다운 ' + Math.ceil((eng ? eng.focusCd : 0)) + '초', 1200);
+        break;
+      case 'ascend':
+        closeSheet();
+        if (App.save) {
+          App.save.ascension = (App.save.ascension || 0) + 1;
+          App.save.progress = 0;
+          App.save.gold += 200;
+          storeSave();
+          App.mapSel = 0;
+          show('map');
+          showHint('승천 ' + App.save.ascension + ' 시작 · 적이 12% 강해진다', 2600);
+        }
         break;
       case 'next': closeSheet();
         if (eng && eng.result && eng.result.win) {
